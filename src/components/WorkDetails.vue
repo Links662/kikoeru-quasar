@@ -1,16 +1,12 @@
 <template>
   <div>
-    <router-link :to="`/work/${metadata.id}`">
-      <CoverSFW :workid="metadata.id" :nsfw="false" :release="metadata.release" />
-    </router-link>
+    <CoverSFW :workid="metadata.id" :nsfw="false" :release="metadata.release" class="work-cover" />
 
     <div class="q-pa-sm">
       <div class="q-px-sm q-py-none">
         <!-- 标题 -->
         <div class="text-h6 text-weight-regular">
-          <router-link :to="`/work/${metadata.id}`" class="text-black">
-            {{ metadata.title }}
-          </router-link>
+          {{ metadata.title }}
         </div>
 
         <!-- 社团名 -->
@@ -107,7 +103,8 @@
         </q-list>
       </q-btn-dropdown>
 
-      <q-btn dense @click="showReviewDialog = true" color="cyan q-mt-sm shadow-4 q-mx-xs q-px-sm" label="写评论" />
+      <!-- 这些是普通 class，不能塞进 color（会变成 bg-cyan q-mt-sm ... 这种拼出来的类名） -->
+      <q-btn dense @click="showReviewDialog = true" color="cyan" class="q-mt-sm shadow-4 q-mx-xs q-px-sm" label="写评论" />
 
       <WriteReview v-if="showReviewDialog" @modifydata="processReview" @closed="closed" :workid="metadata.id"
         :metadata="reviewData"></WriteReview>
@@ -282,3 +279,16 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+// 详情面板里封面紧贴右侧把手，按住把手时鼠标/手指常常落到封面上。
+// 封面本身（q-img 内部是带背景图的 div）会被浏览器当作可选择内容：
+// 以它为锚点开始拖选，选区扫过封面和正文，拖动/复制时就成了“复制封面图片”。
+// 封面没有需要选中的文字，直接让它不参与选择、拖拽和长按菜单。
+.work-cover {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+</style>
