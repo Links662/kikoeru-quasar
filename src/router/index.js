@@ -1,9 +1,7 @@
-import Vue from 'vue'
-import VueRouter from 'vue-router'
+import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router'
 
 import routes from './routes'
-
-Vue.use(VueRouter)
+import { audioEngine } from '../services/AudioEngine'
 
 /*
  * If not building with SSR mode, you can
@@ -15,7 +13,7 @@ Vue.use(VueRouter)
  */
 
 export default function ({ store } /* { store, ssrContext } */) {
-  const Router = new VueRouter({
+  const Router = createRouter({
     scrollBehavior(to, from, savedPosition) {
       if (savedPosition) {
         return savedPosition
@@ -25,11 +23,26 @@ export default function ({ store } /* { store, ssrContext } */) {
     },
     routes,
 
-    // Leave these as they are and change in quasar.conf.js instead!
-    // quasar.conf.js -> build -> vueRouterMode
-    // quasar.conf.js -> build -> publicPath
-    mode: process.env.VUE_ROUTER_MODE,
-    base: process.env.VUE_ROUTER_BASE
+    // Leave these as they are and change in quasar.config.js instead!
+    // quasar.config.js -> build -> vueRouterMode
+    // quasar.config.js -> build -> publicPath
+    history: process.env.VUE_ROUTER_MODE === 'hash'
+      ? createWebHashHistory(process.env.VUE_ROUTER_BASE)
+      : createWebHistory(process.env.VUE_ROUTER_BASE)
+  })
+
+  /*
+   * 认证边界：进入登录页（主动登出、token 失效被踢出）时停播并清空播放器状态。
+   * 播放引擎与路由解耦后，"离开某个布局"不再顺带停掉播放，
+   * 所以这里显式声明"未认证 = 不播放"这条规则。
+   */
+  Router.beforeEach((to, from, next) => {
+    if (to.path === '/login') {
+      const engine = audioEngine()
+      if (engine) engine.stop()
+    }
+
+    next()
   })
 
   /*

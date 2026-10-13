@@ -85,14 +85,23 @@ export default {
       }
     },
     error(err) {
+      this.handleSocketError(err)
+    },
+    // socket.io v3+ 里连接阶段的失败（包括服务端中间件拒绝认证）走 'connect_error'
+    connect_error(err) {
+      this.handleSocketError(err)
+    }
+  },
+
+  methods: {
+    handleSocketError(err) {
       // 只有认证相关错误才跳转登录
-      if (err.message && err.message.includes('administrator')) {
+      if (err && err.message && err.message.includes('administrator')) {
         this.$socket.close()
         this.$router.push('/login')
       } else {
-        // 其他错误只显示通知，尝试重连
+        // 其他错误只提示，重连交给内置的 reconnection 机制，避免两条重连路径互相叠加
         this.showWarnNotif('连接异常，正在重试...')
-        this.$socket.connect() // 重连
       }
     }
   },
@@ -110,10 +119,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-  a {
-    text-decoration:none;
-  }
-
   // 顶部导航：窄屏时横向滚动，不换行
   .nav-scroll {
     min-width: 0;
@@ -124,11 +129,5 @@ export default {
     &::-webkit-scrollbar {
       display: none;
     }
-  }
-
-  .nav-btn {
-    flex: 0 0 auto;
-    margin-right: 4px;
-    color: #fff;
   }
 </style>
