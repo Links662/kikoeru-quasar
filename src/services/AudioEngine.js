@@ -7,15 +7,6 @@ const HISTORY_UPDATE_INTERVAL = 30
 // 外部暂停的确认延迟（毫秒）
 const PAUSE_INTENT_DELAY = 250
 
-const EMPTY_FILE = {
-  hash: null,
-  title: '',
-  album: '',
-  artist: '',
-  mediaStreamUrl: '',
-  mediaDownloadUrl: ''
-}
-
 function formatSeconds (seconds) {
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds / 60) % 60)
@@ -59,7 +50,6 @@ export default class AudioEngine {
 
     this.media = null
     this.lrc = null
-    this.lrcAvailable = false
 
     this.watchers = []
     this.mediaHandlers = []
@@ -83,8 +73,12 @@ export default class AudioEngine {
     return this.store.state.AudioPlayer
   }
 
-  get currentFile () {
-    return this.store.getters['AudioPlayer/currentPlayingFile'] || EMPTY_FILE
+  get currentTrack () {
+    return this.store.getters['AudioPlayer/currentTrack']
+  }
+
+  get currentWork () {
+    return this.store.getters['AudioPlayer/currentWork']
   }
 
   get token () {
@@ -92,8 +86,13 @@ export default class AudioEngine {
   }
 
   get coverUrl () {
-    const hash = this.currentFile.hash
-    return hash ? `/api/cover/${hash.split('/')[0]}?token=${this.token}` : ''
+    const id = this.currentWork.id
+    return id ? `/api/cover/${id}?token=${this.token}` : ''
+  }
+
+  // NSFW 模式（MainLayout 里切换、CSS 里生效的同一个本地偏好）
+  get nsfwMode () {
+    return LocalStorage.getItem('nsfwMode') === 'true'
   }
 
   commit (type, payload) {
@@ -154,6 +153,7 @@ export default class AudioEngine {
       ['ended', () => this.onEnded()],
       ['playing', () => this.onPlaying()],
       ['waiting', () => this.onWaiting()],
+      ['seeked', () => this.onSeeked()],
       ['pause', () => this.onPause()]
     ]
 
@@ -167,7 +167,7 @@ export default class AudioEngine {
 
     this.watchers = [
       watch(state => state.AudioPlayer.playing, flag => this.onPlayingIntent(flag)),
-      watch(state => state.AudioPlayer.currentPlayingFile.mediaStreamUrl, () => this.onSourceChanged()),
+      watch((state, getters) => getters['AudioPlayer/currentTrack'].mediaStreamUrl, () => this.onSourceChanged()),
       watch(state => state.AudioPlayer.muted, flag => { this.media.muted = Boolean(flag) }),
       watch(state => state.AudioPlayer.volume, value => this.applyVolume(value)),
       watch(state => state.AudioPlayer.seekTime, time => this.onSeekRequest(time)),
@@ -221,9 +221,11 @@ export default class AudioEngine {
   onSourceChanged () {
     const url = this.resolveSource()
 
-    // 换源前先把上一首的进度落库（此时 currentTime 仍属于上一首）
+    // 换源前先把上一首的进度落库（此时 currentTime 仍属于上一首）。
+    // 快照只记曲目自己的字段：写历史时 work_id 仍从 hash 里取，
+    // 因为此刻 store 里可能已经换成了新队列（新作品）
     this.flushPreviousHistory()
-    this.lastHistoryFile = { ...this.currentFile }
+    this.lastHistoryFile = { hash: this.currentTrack.hash, title: this.currentTrack.title }
 
     this.desiredSource = url
     // 新源就绪前不允许自动播放
@@ -236,6 +238,13 @@ export default class AudioEngine {
       this.media.removeAttribute('src')
       this.media.load()
       this.refreshElementPlaying()
+
+      // 没有曲目了，歌词也一起清掉（歌词按钮会跟着变灰、面板会收起）
+      this.commit('SET_LYRIC_AVAILABLE', false)
+      this.commit('SET_LYRIC_LOADING', false)
+      this.commit('SET_CURRENT_LYRIC', '')
+      if (this.lrc) this.lrc.setLyric('')
+
       return
     }
 
@@ -246,7 +255,7 @@ export default class AudioEngine {
   }
 
   resolveSource () {
-    const url = this.currentFile.mediaStreamUrl
+    const url = this.currentTrack.mediaStreamUrl
     if (!url) return ''
 
     const withToken = `${url}?token=${this.token}`
@@ -270,6 +279,10 @@ export default class AudioEngine {
   onPause () {
     // 事实：元素确实停了（只记录事实，不碰意图）
     this.commit('SET_ELEMENT_PLAYING', false)
+
+    // 歌词挂在库自己的定时器上，元素停了它也会继续往前走，
+    // 所以这里必须显式停一下，否则暂停后歌词还在自己滚
+    this.playLrc(false)
 
     // 程序性停止（登出）导致的暂停，不作为用户意图处理
     if (this.stopping === true) return
@@ -304,6 +317,17 @@ export default class AudioEngine {
     this.playLrc(false)
   }
 
+  /**
+   * 跳转完成后，歌词的计时基准还停在跳转前的位置（库内部按自己的时钟往前走），
+   * 不重新 play() 一次的话，显示的会一直是被跳过的那一句。
+   */
+  onSeeked () {
+    if (this.state.lyricAvailable !== true) return
+    if (this.state.playing !== true) return
+
+    this.lrc.play(this.media.currentTime * 1000)
+  }
+
   onCanplay () {
     // 缓冲至可播放状态时触发，此时才能拿到媒体文件的播放时长
     this.commit('SET_DURATION', this.media.duration)
@@ -332,41 +356,14 @@ export default class AudioEngine {
 
   onEnded () {
     this.dontResume = true
-    // 元素已经播完，重新采样事实（意图由下面的播放模式决定）
+    // 元素已经播完，重新采样事实（意图由下面的判断决定）
     this.refreshElementPlaying()
 
-    switch (this.state.playMode.name) {
-      case 'all repeat':
-        // 循环播放
-        if (this.state.queueIndex === this.state.queue.length - 1) {
-          this.commit('SET_TRACK', 0)
-        } else {
-          this.commit('NEXT_TRACK')
-        }
-        break
-      case 'repeat once':
-        // 单曲循环
-        this.media.currentTime = 0
-        this.playSafely()
-        this.commit('PLAY')
-        break
-      case 'shuffle': {
-        // 随机播放
-        const index = Math.floor(Math.random() * this.state.queue.length)
-        const previousIndex = this.state.queueIndex
-        this.commit('SET_TRACK', index)
-        if (index === previousIndex) {
-          this.media.currentTime = 0
-        }
-        break
-      }
-      default:
-        // 顺序播放
-        if (this.state.queueIndex === this.state.queue.length - 1) {
-          this.commit('PAUSE')
-        } else {
-          this.commit('NEXT_TRACK')
-        }
+    // 只有顺序播放：队列里还有下一首就续上，最后一首播完就停在原地
+    if (this.state.queueIndex === this.state.queue.length - 1) {
+      this.commit('PAUSE')
+    } else {
+      this.commit('NEXT_TRACK')
     }
   }
 
@@ -439,7 +436,6 @@ export default class AudioEngine {
 
       // 用户意图是播放但元素确实停了 -> 外部暂停（线控/锁屏/软件切换）
       this.commit('PAUSE')
-      this.playLrc(false)
       this.savePlayHistory()
     }, PAUSE_INTENT_DELAY)
   }
@@ -465,7 +461,8 @@ export default class AudioEngine {
     this.lastHistoryFile = null
     this.lastHistoryUpdateTime = 0
     this.dontResume = false
-    this.lrcAvailable = false
+    this.commit('SET_LYRIC_AVAILABLE', false)
+    this.commit('SET_LYRIC_LOADING', false)
     if (this.lrc) {
       this.lrc.setLyric('')
     }
@@ -557,7 +554,8 @@ export default class AudioEngine {
   }
 
   playLrc (playStatus) {
-    if (this.lrcAvailable !== true) return
+    // 有没有歌词文件统一以 store 为准（歌词按钮也读同一个字段）
+    if (this.state.lyricAvailable !== true) return
 
     if (playStatus === true) {
       this.lrc.play(this.media.currentTime * 1000)
@@ -567,8 +565,15 @@ export default class AudioEngine {
   }
 
   loadLrcFile () {
-    const hash = this.currentFile.hash
+    const hash = this.currentTrack.hash
     if (!hash) return
+
+    // 新曲目有没有歌词还没定：先把上一首的歌词清掉，别让旧歌词挂在界面上。
+    // 这里故意不动 lyricAvailable —— 它在结果回来之前保持上一首的值，
+    // 于是歌词按钮不会在每次切歌时闪一下灰（loading 才是"还在查"的标记）
+    this.commit('SET_LYRIC_LOADING', true)
+    this.commit('SET_CURRENT_LYRIC', '')
+    this.lrc.setLyric('')
 
     const url = `/api/media/check-lrc/${hash}?token=${this.token}`
 
@@ -576,19 +581,19 @@ export default class AudioEngine {
       .then((response) => {
         if (response.data.result) {
           // 有 lrc 歌词文件
-          this.lrcAvailable = true
+          this.commit('SET_LYRIC_AVAILABLE', true)
           const lrcUrl = `/api/media/stream/${response.data.hash}?token=${this.token}`
           axios.get(lrcUrl)
             .then(res => {
               this.lrc.setLyric(res.data)
-              this.lrc.play(this.media.currentTime * 1000)
+              // 歌词文件回来时音频可能已经暂停了，这时只装歌词、别把歌词时钟也跑起来
+              this.playLrc(this.state.elementPlaying === true)
             })
             .catch(() => {})
         } else {
           // 无歌词文件
-          this.lrcAvailable = false
+          this.commit('SET_LYRIC_AVAILABLE', false)
           this.lrc.setLyric('')
-          this.commit('SET_CURRENT_LYRIC', '')
         }
       })
       .catch((error) => {
@@ -599,6 +604,9 @@ export default class AudioEngine {
         } else {
           this.showError(error.message || error)
         }
+      })
+      .finally(() => {
+        this.commit('SET_LYRIC_LOADING', false)
       })
   }
 
@@ -626,7 +634,9 @@ export default class AudioEngine {
     this.updatePlayHistory(this.media.currentTime, this.media.duration, previous)
   }
 
-  updatePlayHistory (currentTime = 0, totalTime = 0, file = this.currentFile) {
+  // file 是曲目（或切歌时留下的快照）：work_id / file_index 从 hash 里取，
+  // 因为 hash 是曲目自带的身份，不依赖 store 里当前是哪个队列
+  updatePlayHistory (currentTime = 0, totalTime = 0, file = this.currentTrack) {
     if (!file || !file.hash) return
 
     const fileName = file.title
@@ -651,7 +661,7 @@ export default class AudioEngine {
       return
     }
 
-    const hash = this.currentFile.hash
+    const hash = this.currentTrack.hash
     if (!hash) return
 
     const workID = hash.split('/')[0]
@@ -668,7 +678,7 @@ export default class AudioEngine {
       .then((response) => {
         if (!response.data) return
         // 请求期间可能已经切歌，避免把上一首的进度写到别的曲目上
-        if (this.currentFile.hash !== hash) return
+        if (this.currentTrack.hash !== hash) return
 
         const continueTime = Number(response.data.play_time)
         const totalTime = Number(response.data.total_time)
@@ -696,20 +706,24 @@ export default class AudioEngine {
   setMediaSession () {
     if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return
 
-    const file = this.currentFile
-    if (!file || !file.hash) return
+    const track = this.currentTrack
+    const work = this.currentWork
+    if (!track.hash) return
 
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: file.title || '',
-      album: file.album || '',
-      artist: file.artist || '',
-      artwork: [
-        {
-          src: this.coverUrl,
-          sizes: '128x128',
-          type: 'image/jpeg'
-        }
-      ]
+      title: track.title || '',
+      album: work.album || '',
+      artist: work.artist || '',
+      // 锁屏 / 通知栏的封面不吃 CSS，只能整个不给
+      artwork: this.nsfwMode && work.nsfw === true
+        ? []
+        : [
+          {
+            src: this.coverUrl,
+            sizes: '128x128',
+            type: 'image/jpeg'
+          }
+        ]
     })
 
     const mediaSession = navigator.mediaSession

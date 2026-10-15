@@ -1,23 +1,24 @@
 <template>
-  <q-layout view="hHh Lpr lFf" class="bg-grey-3">
+  <q-layout view="hHh Lpr lFf" class="bg-grey-3" :style="layoutStyle">
     <q-header ref="header" class="shadow-4">
       <q-toolbar>
-        <!-- 屏幕变窄时收掉 Kikoeru 标签，给导航和搜索让位 -->
-        <q-toolbar-title shrink class="gt-xs q-mr-md">
+        <!-- 屏幕变窄时先收掉 Kikoeru 标志（只在宽屏显示），
+             再窄到手机尺寸才让导航缩成纯图标 -->
+        <q-toolbar-title shrink class="gt-sm q-mr-md">
           <router-link :to="'/'" class="text-white text-weight-bold">
             Kikoeru
           </router-link>
         </q-toolbar-title>
 
-        <!-- 导航：原先左侧工具栏的内容全部移到这里。
-             固定一行，一行放不下的项收进末尾的下拉菜单 -->
-        <div ref="navRow" class="nav-scroll row no-wrap items-center" v-show="!searchTakesOver">
+        <!-- 导航：固定一行，一行放不下的项收进末尾的下拉菜单 -->
+        <div ref="navRow" class="nav-scroll row no-wrap items-center">
           <q-btn
             v-for="(item, index) in shownNavItems"
             :key="'nav' + index"
             flat
             dense
             class="nav-btn"
+            :class="{ 'nav-active': item.active === true }"
             :icon="item.icon"
             :label="showNavLabel ? item.title : undefined"
             :aria-label="showNavLabel ? undefined : item.title"
@@ -29,8 +30,8 @@
 
           <q-btn v-if="hiddenNavItems.length" ref="navMore" flat dense round class="nav-btn"
             icon="keyboard_arrow_down" aria-label="更多">
-            <q-menu anchor="bottom right" self="top right" :offset="[0, 6]">
-              <q-list class="nav-more-list">
+            <q-menu anchor="bottom right" self="top right" :offset="[0, 4]">
+              <q-list dense class="nav-more-list">
                 <q-item
                   v-for="(item, index) in hiddenNavItems"
                   :key="'more' + index"
@@ -68,40 +69,7 @@
           />
         </div>
 
-        <!-- 搜索：平时收成一个图标，点击才展开输入框 -->
-        <div class="header-search" :class="{ 'header-search--wide': searchTakesOver }">
-          <q-btn
-            v-if="!searchOpen"
-            flat
-            dense
-            round
-            icon="search"
-            class="nav-btn"
-            aria-label="搜索"
-            :class="{ 'nav-active': keyword !== '' }"
-            @click="openSearch"
-          />
-
-          <q-input
-            v-else
-            ref="searchInput"
-            dark
-            dense
-            rounded
-            standout
-            v-model="keyword"
-            debounce="500"
-            input-class="text-right"
-            class="search-field"
-            @blur="closeSearch"
-            @keydown.esc="closeSearch"
-          >
-            <template v-slot:append>
-              <q-icon v-if="keyword === ''" name="search" />
-              <q-icon v-else name="clear" class="cursor-pointer" @mousedown.prevent="keyword = ''" />
-            </template>
-          </q-input>
-        </div>
+        <!-- 搜索不放在顶栏：媒体库页面内有搜索框，其他页面用 / 或 Ctrl+K 跳过去 -->
       </q-toolbar>
 
       <AudioPlayer />
@@ -143,31 +111,28 @@
     </q-drawer>
 
     <q-page-container>
-      <!-- <q-page padding> -->
-        <router-view v-slot="{ Component }">
-          <keep-alive include="Works">
-            <component :is="Component" />
-          </keep-alive>
-        </router-view>
-      <!-- </q-page> -->
-        <q-page-scroller v-if="workId === null" position="bottom-right" :scroll-offset="150" :offset="[18, 18]">
-          <q-btn fab-mini icon="keyboard_arrow_up" color="accent" />
-        </q-page-scroller>
+      <router-view v-slot="{ Component }">
+        <keep-alive include="Works">
+          <component :is="Component" />
+        </keep-alive>
+      </router-view>
+      <q-page-scroller v-if="workId === null" position="bottom-right" :scroll-offset="150" :offset="[18, 18]">
+        <q-btn fab-mini icon="keyboard_arrow_up" color="accent" />
+      </q-page-scroller>
 
-        <!-- 作品详情面板（移动端）：只覆盖内容区，header/footer 保持可见可操作 -->
-        <transition name="work-panel-slide">
-          <div
-            v-if="isMobilePanel && workId !== null"
-            class="work-panel-mobile bg-white"
-            :style="mobilePanelStyle"
-          >
-            <WorkPanel :key="workId" :workid="workId" @close="closePanel" />
-          </div>
-        </transition>
+      <!-- 作品详情面板（移动端）：只覆盖内容区，header/footer 保持可见可操作 -->
+      <transition name="work-panel-slide">
+        <div
+          v-if="isMobilePanel && workId !== null"
+          class="work-panel-mobile bg-white"
+          :style="mobilePanelStyle"
+        >
+          <WorkPanel :key="workId" :workid="workId" @close="closePanel" />
+        </div>
+      </transition>
     </q-page-container>
 
     <q-footer ref="footer" class="q-pa-none">
-      <LyricsBar />
       <PlayerBar />
     </q-footer>
   </q-layout>
@@ -176,7 +141,6 @@
 <script>
 import PlayerBar from 'components/PlayerBar'
 import AudioPlayer from 'components/AudioPlayer'
-import LyricsBar from 'components/LyricsBar'
 import SleepMode from 'components/SleepMode'
 import WorkPanel from 'components/WorkPanel'
 import NotifyMixin from '../mixins/Notification.js'
@@ -191,15 +155,12 @@ export default {
   components: {
     PlayerBar,
     AudioPlayer,
-    LyricsBar,
     SleepMode,
     WorkPanel
   },
 
   data () {
     return {
-      keyword: '',
-      searchOpen: false,
       confirm: false,
       showTimer: false,
       headerHeight: 0,
@@ -208,47 +169,12 @@ export default {
       navRowObserver: null,
       navMeasureTimer: null,
       navVisibleCount: null, // null 表示所有导航项都放得下
-      links: [
-        {
-          title: '媒体库',
-          icon: 'widgets',
-          path: '/works'
-        },
-        {
-          title: '我的进度',
-          icon: 'list',
-          path: '/progress'
-        },
-        {
-          title: '社团',
-          icon: 'group',
-          path: '/circles'
-        },
-        {
-          title: '标签',
-          icon: 'label',
-          path: '/tags'
-        },
-        {
-          title: '声优',
-          icon: 'mic',
-          path: '/vas'
-        },
-        {
-          title: '设定',
-          icon: 'settings',
-          path: '/admin'
-        },
-      ],
+      nsfwMode: false, // 封面打码模式，存 localStorage（每台设备各自记）
       sharedConfig: {}
     }
   },
 
   watch: {
-    keyword () {
-      this.$router.push(this.keyword ? `/works?keyword=${this.keyword}` : `/works`)
-    },
-
     // 导航项或按钮文字显隐变化后重新量一次
     navItems () {
       this.scheduleMeasureNav()
@@ -276,6 +202,10 @@ export default {
       immediate: true,
       handler (open) {
         this.toggleBodyScrollLock(open)
+
+        // 浮层面板占满整个内容区，展开的播放器卡片固定在右下角，两块叠在同
+        // 一块屏幕上会互相遮挡，这里让面板留下、把播放器收回播放条
+        if (open === true) this.collapsePlayer()
       }
     },
 
@@ -295,12 +225,16 @@ export default {
 
   mounted () {
     this.initUser();
-    // this.checkUpdate();
     this.readSharedConfig();
     this.measureChrome();
 
+    // 放在 mounted 里也能用：封面在本布局的 router-view 里渲染，
+    // 这里挂类不晚于首屏封面出现
+    this.readNsfwMode();
+
     window.addEventListener('resize', this.measureChrome);
     window.addEventListener('keydown', this.handlePanelKeyEvent);
+    window.addEventListener('keydown', this.handleSearchShortcut);
 
     if (typeof ResizeObserver !== 'undefined') {
       this.chromeObserver = new ResizeObserver(this.measureChrome);
@@ -323,6 +257,7 @@ export default {
   beforeUnmount () {
     window.removeEventListener('resize', this.measureChrome);
     window.removeEventListener('keydown', this.handlePanelKeyEvent);
+    window.removeEventListener('keydown', this.handleSearchShortcut);
     this.chromeObserver && this.chromeObserver.disconnect();
     this.navRowObserver && this.navRowObserver.disconnect();
     clearTimeout(this.navMeasureTimer);
@@ -330,11 +265,6 @@ export default {
   },
 
   computed: {
-    // isNotAtHomePage () {
-    //   const path = this.$route.path
-    //   return path && path !=='/' && path !=='/works' && path !== '/favourites';
-    // },
-
     ...mapState('User', {
       userName: 'name',
       authEnabled: 'auth'
@@ -350,45 +280,73 @@ export default {
     }),
 
     ...mapGetters('AudioPlayer', [
-      'currentPlayingFile'
+      'hasTrack'
     ]),
 
-    // 顶部导航是否显示文字（窄屏只显示图标）
+    // 顶部导航是否显示文字：等 Kikoeru 标志先收掉之后，
+    // 再窄（低于 sm，手机尺寸）才把导航缩成纯图标
     showNavLabel () {
-      return this.$q.screen.gt.sm
+      return this.$q.screen.gt.xs
     },
 
-    // 顶部导航的全部条目（路由 + 动作），顺序就是显示顺序
+    // 顶部导航的全部条目，写在一处，顺序就是显示顺序：
+    // 业务功能（找作品、听作品）在前，技术入口（控制台、登出）在后。
+    // 带 path 的走路由，选中态交给 vue-router；带 action 的是动作项。
     navItems () {
-      const items = this.links.map(link => ({
-        title: link.title,
-        icon: link.icon,
-        path: link.path
-      }))
+      return [
+        {
+          title: '音声',
+          icon: 'widgets',
+          path: '/works'
+        },
+        {
+          title: '进度',
+          icon: 'bookmarks',
+          path: '/progress'
+        },
+        {
+          title: '社团',
+          icon: 'group',
+          path: '/circles'
+        },
+        {
+          title: '标签',
+          icon: 'label',
+          path: '/tags'
+        },
+        {
+          title: '声优',
+          icon: 'mic',
+          path: '/vas'
+        },
+        {
+          title: '隐私模式',
+          icon: this.nsfwMode ? 'blur_on' : 'blur_off',
+          active: this.nsfwMode,
+          keepPanel: true,
+          action: this.toggleNsfwMode
+        },
+        {
+          title: '随机',
+          icon: 'shuffle',
+          keepPanel: true,
+          action: this.randomPlay
+        },
+        {
+          title: '控制台',
+          icon: 'tune',
+          path: '/admin'
+        },
 
-      items.push({
-        title: '随心听',
-        icon: 'shuffle',
-        // 面板打开时不收起，直接在当前详情里换成随机到的作品
-        keepPanel: true,
-        action: this.randomPlay
-      })
-
-      items.push({
-        title: '睡眠模式',
-        icon: 'bedtime',
-        action: () => { this.showTimer = true }
-      })
-
-      if (this.authEnabled === true) {
-        items.push({
-          title: '登出',
-          icon: 'exit_to_app',
-          action: () => { this.confirm = true }
-        })
-      }
-
-      return items
+        // 登出只在开启用户验证时才有，固定排最后
+        ...(this.authEnabled === true
+          ? [{
+              title: '登出',
+              icon: 'logout',
+              action: () => { this.confirm = true }
+            }]
+          : [])
+      ]
     },
 
     shownNavItems () {
@@ -403,14 +361,9 @@ export default {
         : this.navItems.slice(this.navVisibleCount)
     },
 
-    // 手机上展开搜索时让输入框独占这一行
-    searchTakesOver () {
-      return this.searchOpen === true && this.$q.screen.lt.sm
-    },
-
     // 播放器卡片是否正在展开显示
     playerExpanded () {
-      return this.playerHide === false && Boolean(this.currentPlayingFile.hash)
+      return this.playerHide === false && this.hasTrack
     },
 
     // 移动端详情面板是浮层，打开时要盖住内容并且不让背后页面滚动
@@ -420,6 +373,14 @@ export default {
 
     isMobilePanel () {
       return this.$q.screen.lt.md
+    },
+
+    // 把 header 实际高度通过 CSS 变量暴露给页面，
+    // 页面里的吸顶搜索条要刚好贴在 header 下面（播放器展开时 header 会变高）
+    layoutStyle () {
+      return {
+        '--app-header-height': `${this.headerHeight}px`
+      }
     },
 
     // 移动端面板只覆盖内容区，所以要用 header / footer 的实际高度定位
@@ -434,7 +395,8 @@ export default {
   methods: {
     ...mapMutations('AudioPlayer', [
       'SET_REWIND_SEEK_TIME',
-      'SET_FORWARD_SEEK_TIME'
+      'SET_FORWARD_SEEK_TIME',
+      'SET_HIDE'
     ]),
     ...mapMutations('WorkPanel', {
       closeWorkPanel: 'CLOSE'
@@ -507,23 +469,25 @@ export default {
       }
     },
 
-    openSearch () {
-      this.searchOpen = true
-      this.$nextTick(() => {
-        this.$refs.searchInput && this.$refs.searchInput.focus()
-      })
-    },
-
-    closeSearch () {
-      this.searchOpen = false
-    },
-
     // 面板打开期间锁住页面滚动，避免滚动"漏"到底下看不到的列表上
     toggleBodyScrollLock (locked) {
       if (locked === true) {
         document.body.classList.add('work-panel-locked')
       } else {
         document.body.classList.remove('work-panel-locked')
+      }
+    },
+
+    // 浮层（中/小屏）详情面板和展开的播放器卡片抢的是同一块屏幕，只能留一个：
+    // 面板打开时把播放器收回底部播放条。反方向见 playerExpanded——展开播放器
+    // 就收起面板；两边都是"后动手的那个留下"，不会出现两个都开着、互相遮挡
+    // 而且播放条还跟着消失（连播放控制都够不到）的状态。
+    //
+    // 只在播放器真的展开时收：hide 的初值就是 false（还没播过也算"展开"），
+    // 这时去写它会让之后第一次播放直接以收起态出现
+    collapsePlayer () {
+      if (this.playerExpanded === true) {
+        this.SET_HIDE(true)
       }
     },
 
@@ -544,6 +508,21 @@ export default {
       this.closePanel();
     },
 
+    // 顶栏不再放搜索按钮：用 / 或 Ctrl/Cmd+K 跳到媒体库并聚焦页面里的搜索框
+    handleSearchShortcut (event) {
+      const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey
+      const isCmdK = (event.ctrlKey || event.metaKey) && (event.key === 'k' || event.key === 'K')
+      if (isSlash !== true && isCmdK !== true) return
+
+      // 正在输入框里打字、或弹层打开时不要抢键
+      const el = document.activeElement
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable === true)) return
+      if (document.querySelector('.q-dialog') !== null) return
+
+      event.preventDefault()
+      this.$router.push({ path: '/works', query: { focusSearch: '1' } }).catch(() => {})
+    },
+
     initUser () {
       this.$axios.get('/api/auth/me')
         .then((res) => {
@@ -554,7 +533,6 @@ export default {
           if (error.response) {
             // 请求已发出，但服务器响应的状态码不在 2xx 范围内
             if (error.response.status === 401) {
-              // this.showWarnNotif(error.response.data.error)
               // 验证失败，跳转到登录页面
               const path = this.$route.path
               if (path !=='/login') {
@@ -578,7 +556,6 @@ export default {
           if (error.response) {
             // 请求已发出，但服务器响应的状态码不在 2xx 范围内
             if (error.response.status === 401) {
-              // this.showWarnNotif(error.response.data.error)
               // 验证失败，跳转到登录页面
               const path = this.$route.path
               if (path !=='/login') {
@@ -604,6 +581,27 @@ export default {
 
     randomPlay() {
       this.requestRandomWork();
+    },
+
+    // NSFW 模式：本地偏好，逻辑全在 CSS（body.nsfw-mode .cover-mask），
+    // 所以这里只负责读写 localStorage 和挂类
+    readNsfwMode () {
+      this.nsfwMode = localStorage.getItem('nsfwMode') === 'true'
+      this.applyNsfwMode()
+    },
+
+    applyNsfwMode () {
+      document.body.classList.toggle('nsfw-mode', this.nsfwMode === true)
+    },
+
+    toggleNsfwMode () {
+      this.nsfwMode = this.nsfwMode !== true
+      this.applyNsfwMode()
+      localStorage.setItem('nsfwMode', String(this.nsfwMode))
+
+      // 锁屏 / 通知栏的封面不在 CSS 管辖范围，要重新推一次媒体信息
+      const engine = audioEngine()
+      if (engine) engine.setMediaSession()
     },
 
     requestRandomWork () {
@@ -672,43 +670,21 @@ export default {
     pointer-events: none;
   }
 
-// “更多”下拉菜单：保证窄屏下也有足够的点击宽度
+// “更多”下拉菜单：紧凑排布，去掉图标与文字之间的多余留白
   .nav-more-list {
-    min-width: 150px;
-  }
+    min-width: 0;
 
-// 搜索：收起时只占一个图标的宽度，展开后是输入框
-  .header-search {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    margin-left: 12px;
-  }
-
-  .search-field {
-    width: 200px;
-    animation: search-open 0.15s ease;
-  }
-
-// 小屏展开搜索：导航先收起，输入框从右侧图标位置往左展开，不占满整行
-  .header-search--wide {
-    flex: 1 1 auto;
-    justify-content: flex-end;
-
-    .search-field {
-      flex: 0 1 200px;
-      min-width: 120px;
+    :deep(.q-item) {
+      padding: 2px 12px;
     }
-  }
 
-  @keyframes search-open {
-    from {
-      opacity: 0;
-      transform: translateX(8px);
+    :deep(.q-item__section--avatar) {
+      min-width: 32px;
+      padding-right: 8px;
     }
-    to {
-      opacity: 1;
-      transform: none;
+
+    :deep(.q-item__section--main) {
+      white-space: nowrap;
     }
   }
 

@@ -13,7 +13,7 @@
         <q-btn
           class="col"
           color="teal"
-          label="扫描本地音声库"
+          label="扫描本地存储位置"
           :disable="state === 'running' || !socketConnected"
           @click="performScan()"
         />
@@ -23,9 +23,19 @@
         <q-btn
           class="col"
           color="primary"
-          label="刷新音声库信息"
+          label="刷新作品信息"
           :disable="state === 'running' || !socketConnected"
           @click="performUpdate()"
+        />
+      </div>
+
+      <div class="col-xs-6 col-sm-4 row q-pa-sm">
+        <q-btn
+          class="col"
+          color="brown"
+          label="修复封面"
+          :disable="state === 'running' || !socketConnected"
+          @click="repairCovers()"
         />
       </div>
 
@@ -46,7 +56,7 @@
           <q-item-section avatar>
             <q-spinner-gears v-if="state === 'running'" color="primary" size="2em" />
             <q-icon v-else-if="state === 'finished'" name="done" color="positive" size="2em" />
-            <q-icon v-else-if="state === 'error'" name="bug_report" color="red" size="2em" />
+            <q-icon v-else-if="state === 'error'" name="error" color="red" size="2em" />
           </q-item-section>
 
           <q-item-section>
@@ -134,7 +144,7 @@
               >
                 <template v-slot:header>
                   <q-item-section avatar>
-                    <q-icon name="bug_report" color="white" size="2em" />
+                    <q-icon name="error" color="white" size="2em" />
                   </q-item-section>
 
                   <q-item-section>
@@ -249,6 +259,13 @@ export default {
       this.$socket.emit('PERFORM_UPDATE')
     },
 
+    // 只维护封面：补缺失、重新生成过期缩略图、把本地生成的降级图换成 DLsite 原图
+    repairCovers () {
+      this.resetScanState()
+      this.state = 'running'
+      this.$socket.emit('PERFORM_COVER_REPAIR')
+    },
+
     killScanProceess () {
       this.$socket.emit('KILL_SCAN_PROCESS')
     },
@@ -344,6 +361,10 @@ export default {
       const resultLogs = this.results.map(res => {
         if (res.result === 'added') {
           return { level: 'info', message: `[RJ${res.rjcode}] 添加成功! Added: ${res.count}` }
+        } else if (res.result === 'repaired') {
+          return { level: 'info', message: `[RJ${res.rjcode}] 封面修复成功! Repaired: ${res.count}` }
+        } else if (res.result === 'upgraded') {
+          return { level: 'info', message: `[RJ${res.rjcode}] 封面升级成功! Upgraded: ${res.count}` }
         } else if (res.result === 'updated') {
           return { level: 'info', message: `[RJ${res.rjcode}] 更新成功! Updated: ${res.count}` }
         } else {

@@ -1,7 +1,7 @@
 <template>
   <q-card>
     <router-link :to="`/work/${metadata.id}`">
-      <CoverSFW :workid="metadata.id" :nsfw="false" :release="metadata.release" />
+      <CoverSFW :workid="metadata.id" :nsfw="metadata.nsfw" :release="metadata.release" />
     </router-link>
 
     <q-separator />
@@ -203,7 +203,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-// “全年龄”标记：绿底绿字
 .all-ages-badge {
   background: #e6f7d6;
   color: #56842a;

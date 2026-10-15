@@ -196,12 +196,52 @@
         </q-item>
         <q-item>
           <q-item-section>
-            <q-item-label>扫描时跳过清理音声库</q-item-label>
-            <q-item-label caption>是否跳过清理不存在的音声（不推荐，默认不跳过）</q-item-label>
+            <q-item-label>扫描时跳过清理失效作品</q-item-label>
+            <q-item-label caption>是否跳过清理已不存在的作品（不推荐，默认不跳过）</q-item-label>
           </q-item-section>
 
           <q-item-section side>
             <q-toggle v-model="config.skipCleanup" dense />
+          </q-item-section>
+        </q-item>
+
+        <q-item>
+          <q-item-section>
+            <q-item-label>封面升级间隔（天）</q-item-label>
+            <q-item-label caption>
+              本地由大图生成的缩略图，隔多少天尝试换成 DLsite 原图；0 表示每次扫描都试。默认 7
+            </q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-input
+              v-model.number="config.coverUpgradeIntervalDays"
+              type="number"
+              input-class="text-right"
+              class="admin-field"
+            />
+          </q-item-section>
+        </q-item>
+
+        <q-item>
+          <q-item-section>
+            <q-item-label>参与升级的缩略图</q-item-label>
+            <q-item-label caption>
+              sam 是原图的等比缩略图（本地生成会丢掉原图上下部分，降级最明显）；
+              240x240 与 DLsite 的差异只是多一次压缩
+            </q-item-label>
+          </q-item-section>
+
+          <q-item-section avatar>
+            <q-select
+              v-model="config.coverUpgradeTypes"
+              :options="coverUpgradeOptions"
+              multiple
+              use-chips
+              dense
+              options-dense
+              class="admin-field"
+            />
           </q-item-section>
         </q-item>
       </q-list>
@@ -359,6 +399,8 @@ export default {
     return {
       config: {},
       loading: false,
+      // 封面升级只针对这两张缩略图（main 是原图，没有升级一说）
+      coverUpgradeOptions: ['sam', '240x240'],
       rewindSeekTime: '5',
       forwardSeekTime: '30'
     }
@@ -369,7 +411,6 @@ export default {
       this.$axios.get('/api/config/admin')
         .then((response) => {
           this.config = response.data.config;
-          // Integer => String
           this.rewindSeekTime = this.config.rewindSeekTime.toString()
           this.forwardSeekTime = this.config.forwardSeekTime.toString()
         })
@@ -386,7 +427,6 @@ export default {
     },
 
     onSubmit () {
-      // String => Integer
       this.config.rewindSeekTime = parseInt(this.rewindSeekTime)
       this.config.forwardSeekTime = parseInt(this.forwardSeekTime)
 
@@ -417,7 +457,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-// 仪表盘里成组的短输入框：Quasar 没有宽度工具类，宽度统一收在这里（6.25rem = 100px）
+// 控制台里成组的短输入框：Quasar 没有宽度工具类，宽度统一收在这里（6.25rem = 100px）
 .admin-field {
   max-width: 6.25rem;
 }

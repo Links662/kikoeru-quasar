@@ -1,12 +1,22 @@
 <template>
   <div>
-    <!-- 播放器 -->
-    <q-slide-transition>
-      <q-card square v-show="currentPlayingFile.hash && !hide"
+    <transition name="player-slide">
+      <q-card square v-show="hasTrack && !hide"
         class="fixed-bottom-right bg-white text-black audio-player" @wheel.prevent @touchmove.prevent>
         <!-- 音声封面 -->
         <div class="bg-dark row items-center albumart">
-          <q-img fit="contain" :src="coverUrl" :ratio="4 / 3" />
+          <q-img fit="contain" :src="coverUrl" :img-class="currentWork.nsfw ? 'cover-mask' : ''" :ratio="4 / 3" />
+
+          <!-- 歌词：只有当前这一句，压在封面下沿，从下往上弹出来。
+               播放列表展开时它就在列表上方，两块可以同时开着 -->
+          <transition name="lyrics-pop">
+            <div v-if="lyricsOpen" class="lyrics-view absolute-bottom row items-center justify-center">
+              <div class="lyrics-view__line text-center text-h6 text-bold text-purple ellipsis-2-lines">
+                {{ currentLyric }}
+              </div>
+            </div>
+          </transition>
+
           <q-btn dense round size="md" color="white" text-color="dark" icon="keyboard_arrow_down" @click="toggleHide()"
             class="absolute-top-left q-ma-sm" />
           <q-btn dense round size="md" color="white" text-color="dark" icon="info_outline"
@@ -14,7 +24,7 @@
         </div>
 
         <!-- 当前播放列表：每页固定 4 行 + 一条分页条，所有操作都是直接点击（播放 / 上下挪位 / 移除） -->
-        <div class="current-play-list bg-white" v-show="showCurrentPlayList">
+        <div class="current-play-list bg-white" v-show="queueOpen">
           <!-- 只渲染当前页的 4 行，列表本身不滚动，因此没有滚轮和手势要处理 -->
           <q-list class="queue-list">
             <q-item clickable v-ripple v-for="row in pageTracks" :key="row.index"
@@ -32,15 +42,13 @@
               </q-item-section>
 
               <q-item-section avatar>
-                <!-- 列表项封面：Quasar 的尺寸档位 lg = 38px -->
-                <q-avatar size="lg" rounded class="col-auto">
-                  <q-img :src="samCoverUrl(row.track.hash)" class="fit" />
-                </q-avatar>
+                <q-img fit="contain" :src="thumbCoverUrl" :img-class="currentWork.nsfw ? 'cover-mask' : ''" class="rounded-borders queue-item__cover" />
               </q-item-section>
 
               <q-item-section>
-                <q-item-label lines="1">{{ row.track.title }}</q-item-label>
-                <q-item-label caption lines="1">{{ row.track.album }}</q-item-label>
+                <q-item-label lines="2" :title="row.track.title" class="queue-item__title">
+                  {{ shortTitle(row.track.title) }}
+                </q-item-label>
               </q-item-section>
 
               <q-item-section side class="queue-remove">
@@ -50,13 +58,11 @@
             </q-item>
           </q-list>
 
-          <!-- 分页条：点箭头翻页 -->
           <div class="queue-pager">
-            <q-btn flat round icon="chevron_left" aria-label="上一页"
-              :disable="page === 0" @click="goPage(page - 1)" />
-            <div class="queue-pager__info">{{ pageRangeText }}</div>
-            <q-btn flat round icon="chevron_right" aria-label="下一页"
-              :disable="page >= pageCount - 1" @click="goPage(page + 1)" />
+            <q-pagination :model-value="page + 1" :max="pageCount"
+              :max-pages="5" :boundary-numbers="false" direction-links ellipses padding="0"
+              color="grey-8" active-color="teal" active-text-color="white" active-design="unelevated"
+              @update:model-value="goPage($event - 1)" />
           </div>
         </div>
 
@@ -69,7 +75,7 @@
             :min="0"
             :max="sliderMax"
             :step="1"
-            :disable="!currentPlayingFile.hash"
+            :disable="!hasTrack"
             :label-value="formatSeconds(seekValue)"
             label
             thumb-size="12px"
@@ -85,8 +91,8 @@
 
         <q-item class="text-center non-selectable q-py-sm q-px-md">
           <q-item-section>
-            <q-item-label lines="2" class="text-bold">{{ currentPlayingFile.title }}</q-item-label>
-            <q-item-label caption lines="1">{{ currentPlayingFile.album }}</q-item-label>
+            <q-item-label lines="2" class="text-bold">{{ currentTrack.title }}</q-item-label>
+            <q-item-label caption lines="1">{{ currentWork.album }}</q-item-label>
           </q-item-section>
         </q-item>
 
@@ -97,7 +103,7 @@
         <div class="row justify-around control-row">
           <!-- 短按：展开/收起播放列表；长按 5 秒：清空播放列表 -->
           <q-btn flat dense size="md" :icon="isPressing('queue') ? 'delete_forever' : 'queue_music'"
-            :color="isPressing('queue') ? 'negative' : (showCurrentPlayList ? 'primary' : undefined)"
+            :color="isPressing('queue') ? 'negative' : (queueOpen ? 'primary' : undefined)"
             @click="onPressClick('queue')" @mousedown="startPress('queue')" @touchstart="startPress('queue')"
             @mouseleave="cancelPress" @contextmenu.prevent
             class="col-auto non-selectable control-btn" />
@@ -112,8 +118,10 @@
           <q-btn flat dense size="lg" :icon="isPressing('next') ? forwardIcon : 'skip_next'"
             @click="onPressClick('next')" @mousedown="startPress('next')" @touchstart="startPress('next')"
             @mouseleave="cancelPress" class="col-auto non-selectable control-btn" />
-          <q-btn flat dense size="md" :icon="playModeIcon" @click="changePlayMode()"
-            class="col-auto control-btn" />
+          <!-- 歌词开关：没有歌词文件时置灰不可点。和播放列表互不影响，两者可同时开着 -->
+          <q-btn flat dense size="md" icon="lyrics" :disable="!hasLyric"
+            :color="lyricsOpen ? 'primary' : undefined" @click="toggleLyrics()"
+            class="col-auto non-selectable control-btn" aria-label="歌词" />
         </div>
 
         <!-- 音量控件：与进度条统一使用 Quasar q-slider，样式/主题色一致 -->
@@ -125,7 +133,7 @@
           <q-icon name="volume_up" size="sm" class="col-auto" />
         </div>
       </q-card>
-    </q-slide-transition>
+    </transition>
   </div>
 </template>
 
@@ -148,7 +156,6 @@ export default {
 
   data() {
     return {
-      showCurrentPlayList: false,
       page: 0, // 当前页（每页 QUEUE_PAGE_SIZE 行）
       // 进度条：拖动时只更新本地值，松手（change）才真正 seek
       seekValue: 0,
@@ -170,14 +177,13 @@ export default {
   },
 
   watch: {
-    // 队列是原地增删的（ADD_TO_QUEUE 用 push、REMOVE_FROM_QUEUE 用 splice），
-    // 引用不变，所以只能靠 deep 感知
+    // 删除用 splice，队列引用不变，所以只能靠 deep 感知
     queue: {
       deep: true,
       handler (queue) {
         // 删掉最后一条时收起列表
         if (queue.length === 0) {
-          this.showCurrentPlayList = false
+          if (this.queueOpen === true) this.setQueueOpen(false)
           this.page = 0
           return
         }
@@ -189,8 +195,17 @@ export default {
       }
     },
 
-    // 正在播放的那条换了（点播 / 上下曲 / 自动切歌）→ 它不在当前页时翻过去
-    queueIndex (index) {
+    // 正在播放的那一首换了（点播 / 上下曲 / 自动切歌）→ 它不在当前页时翻过去。
+    //
+    // 这里看的是"换没换歌"（currentTrack 的引用变没变），而不是下标 queueIndex：
+    // 删掉前面的一条也会让正在播放的那首整个往前挪一位，但播放的还是同一首，
+    // 这时翻页只会把用户从他正在操作的那一页弹走。
+    currentTrack () {
+      const index = this.queueIndex
+      // 没有选中曲目（队列空 / 正在播放的这首刚被删掉）：留在当前页。
+      // 队列变短导致页码越界由上面的 queue 监听兜底，不用在这里回到第一页
+      if (index < 0) return
+
       const start = this.page * QUEUE_PAGE_SIZE
       if (index < start || index >= start + QUEUE_PAGE_SIZE) {
         this.page = Math.floor(index / QUEUE_PAGE_SIZE)
@@ -198,9 +213,24 @@ export default {
     },
 
     // 展开列表时定位到正在播放的那一页
-    showCurrentPlayList (open) {
+    queueOpen (open) {
       if (open !== true) return
-      this.page = this.queue.length === 0 ? 0 : Math.floor(this.queueIndex / QUEUE_PAGE_SIZE)
+      this.page = this.queueIndex < 0 ? 0 : Math.floor(this.queueIndex / QUEUE_PAGE_SIZE)
+    },
+
+    // 新曲目确实没有歌词时（不是"还在查"）把歌词收起来，按钮同时变灰。
+    // "想要歌词"这个意愿不动，所以下一首有歌词时会自己弹回来
+    lyricUnavailable (missing) {
+      if (missing === true && this.lyricsOpen === true) {
+        this.setLyricsOpen(false)
+      }
+    },
+
+    // 又换到有歌词的曲目：如果用户还开着歌词，就自动展开
+    hasLyric (hasLyric) {
+      if (hasLyric === true && this.lyricsWanted === true && this.lyricsOpen !== true) {
+        this.setLyricsOpen(true)
+      }
     },
 
     // 播放进度 -> 进度条；正在拖动时不打断用户
@@ -213,10 +243,9 @@ export default {
 
   computed: {
     coverUrl() {
-      // 从 LocalStorage 中读取 token
       const token = this.$q.localStorage.getItem('jwt-token') || ''
-      const hash = this.currentPlayingFile.hash
-      return hash ? `/api/cover/${hash.split('/')[0]}?token=${token}` : ""
+      const id = this.currentWork.id
+      return id ? `/api/cover/${id}?token=${token}` : ""
     },
 
     // 进度条上限：duration 未就绪时给一个安全值，避免 q-slider 的 min 等于 max
@@ -226,8 +255,16 @@ export default {
     },
 
     workDetailUrl() {
-      const hash = this.currentPlayingFile.hash
-      return hash ? `/work/${hash.split('/')[0]}` : ""
+      const id = this.currentWork.id
+      return id ? `/work/${id}` : ""
+    },
+
+    // 队列里每一行的封面：整个队列是同一个作品，所以直接用队列封面的小图。
+    // 用 sam（原图的等比缩略图），配合 contain 等比完整显示
+    thumbCoverUrl() {
+      const token = this.$q.localStorage.getItem('jwt-token') || ''
+      const id = this.currentWork.id
+      return id ? `/api/cover/${id}?type=sam&token=${token}` : ""
     },
 
     volume: {
@@ -256,27 +293,9 @@ export default {
         .map((track, offset) => ({ track, index: start + offset }))
     },
 
-    // 分页条中间的文字：当前看到的是队列里的哪几条
-    pageRangeText() {
-      const total = this.queue.length
-      if (total === 0) return '0 / 0'
-
-      const start = this.page * QUEUE_PAGE_SIZE + 1
-      const end = Math.min(start + QUEUE_PAGE_SIZE - 1, total)
-      return `${start}-${end} / ${total}`
-    },
-
-    playModeIcon() {
-      switch (this.playMode.name) {
-        case "all repeat":
-          return "repeat"
-        case "repeat once":
-          return "repeat_one"
-        case "shuffle":
-          return "shuffle"
-        default:
-          return "playlist_play"
-      }
+    // 歌词查完了、而这首确实没有：用来把面板收起来
+    lyricUnavailable() {
+      return this.hasLyric !== true && this.lyricLoading !== true
     },
 
     playingIcon() {
@@ -315,13 +334,20 @@ export default {
       'currentTime',
       'duration',
       'queueIndex',
-      'playMode',
+      'queueOpen',
+      'lyricsOpen',
+      'currentLyric',
+      'lyricLoading',
+      'lyricsWanted',
       'rewindSeekTime',
       'forwardSeekTime'
     ]),
 
     ...mapGetters('AudioPlayer', [
-      'currentPlayingFile'
+      'currentTrack',
+      'currentWork',
+      'hasTrack',
+      'hasLyric'
     ]),
   },
 
@@ -331,15 +357,18 @@ export default {
       togglePlaying: 'TOGGLE_PLAYING',
       nextTrack: 'NEXT_TRACK',
       previousTrack: 'PREVIOUS_TRACK',
-      changePlayMode: 'CHANGE_PLAY_MODE',
       rewind: 'SET_REWIND',
       forward: 'SET_FORWARD',
       setTrack: 'SET_TRACK',
-      setQueue: 'SET_QUEUE',
+      setQueueTracks: 'SET_QUEUE_TRACKS',
       removeFromQueue: 'REMOVE_FROM_QUEUE',
       emptyQueue: 'EMPTY_QUEUE',
       setVolume: 'SET_VOLUME',
       setSeekTime: 'SET_SEEKTIME',
+      setQueueOpen: 'SET_QUEUE_OPEN',
+      setLyricsOpen: 'SET_LYRICS_OPEN',
+      toggleQueue: 'TOGGLE_QUEUE',
+      toggleLyrics: 'TOGGLE_LYRICS',
     }),
 
     // 拖动中：只更新本地值，避免和 timeupdate 打架
@@ -380,12 +409,6 @@ export default {
       return h === "00"
         ? m + ":" + s
         : h + ":" + m + ":" + s
-    },
-
-    samCoverUrl(hash) {
-      // 从 LocalStorage 中读取 token
-      const token = this.$q.localStorage.getItem('jwt-token') || ''
-      return hash ? `/api/cover/${hash.split('/')[0]}?type=sam&token=${token}` : ""
     },
 
     // 点整行 = 播放这一条
@@ -475,7 +498,7 @@ export default {
       }
 
       if (key === 'queue') {
-        this.showCurrentPlayList = !this.showCurrentPlayList
+        this.toggleQueue()
       } else if (key === 'previous') {
         this.previousTrack()
       } else if (key === 'next') {
@@ -508,7 +531,7 @@ export default {
         playingIndex += 1
       }
 
-      this.setQueue({ queue, index: playingIndex, resetPlaying: false })
+      this.setQueueTracks({ tracks: queue, index: playingIndex })
 
       // 挪过页边界时跟着它走，否则这条会从当前页消失
       const targetPage = Math.floor(newIndex / QUEUE_PAGE_SIZE)
@@ -518,6 +541,12 @@ export default {
     // 翻页：只改当前页，不动队列
     goPage(target) {
       this.page = Math.min(Math.max(target, 0), this.pageCount - 1)
+    },
+
+    // 列表里显示的标题：去掉音频扩展名。它是文件管理信息，占着宽度，
+    // 还容易把断行点挤到很难看的位置；完整文件名留在 title 属性里
+    shortTitle(title) {
+      return String(title || '').replace(/\.(mp3|wav|flac|m4a|aac|ogg|opus|wma)$/i, '')
     },
 
     openWorkDetail() {
@@ -566,6 +595,7 @@ export default {
 
 // 封面：空间不足时收缩；移动端吃掉剩余高度
 .audio-player > .albumart {
+  position: relative; // 歌词面板按封面区定位（absolute-full）
   flex: 0 1 auto;
   min-height: 80px;
   overflow: hidden;
@@ -575,6 +605,43 @@ export default {
     width: 100%;
     flex: 1 1 auto;
   }
+}
+
+.player-slide-enter-active,
+.player-slide-leave-active {
+  transition: transform 300ms cubic-bezier(.25, .8, .50, 1);
+}
+
+// 卡片是 fixed 且贴底（桌面端还带 10px 下边距），整块往下挪自身高度就完全移出视口
+.player-slide-enter-from,
+.player-slide-leave-to {
+  transform: translateY(100%);
+}
+
+// 歌词：压在封面下沿的一条，高度跟着内容走。
+// 底色比收起态那条实一点：它压在各种封面上，要保证紫字看得清
+.lyrics-view {
+  padding: 3px 12px;
+  background-color: rgba($grey-4, $alpha: 0.7);
+  overflow: hidden;
+}
+
+.lyrics-view__line {
+  width: 100%;
+  // text-h6 自带 2rem（32px）行高，单行歌词上下会显得很空，这里收紧到 1.3
+  line-height: 1.3;
+}
+
+// 从封面下沿往上弹
+.lyrics-pop-enter-active,
+.lyrics-pop-leave-active {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.lyrics-pop-enter-from,
+.lyrics-pop-leave-to {
+  transform: translateY(100%);
+  opacity: 0;
 }
 
 // 播放控件区：一排按钮（含播放键）与音量条的高度、宽度都固定，
@@ -605,10 +672,13 @@ $volume-slider-width: 200px;
   max-width: $volume-slider-width;
 }
 
-// 行高沿用 Quasar q-item 的 min-height；一页固定 4 行，另加一条分页条
+// 行高沿用 Quasar q-item 的 min-height；一页固定 4 行，另加一条分页条。
+// 分页条高度按 QPagination 里按钮的 min-height（2.572em × 14px ≈ 36px）给，
+// 否则原生控件会被裁掉
 $queue-row: 48px;
+$queue-cover: 40px; // 行内封面：和收起态播放条同款，卡在 48px 行高里
 $queue-page-rows: 4;
-$queue-pager: 32px;
+$queue-pager: 36px;
 $queue-body: $queue-row * $queue-page-rows;
 $queue-block: $queue-body + $queue-pager;
 
@@ -619,12 +689,16 @@ $queue-block: $queue-body + $queue-pager;
   flex: 0 0 auto;
   height: $queue-block;
   overflow: hidden;
+  // 和下面的播放控件（进度条起）用一条淡分割线隔开
+  border-bottom: 1px solid $separator-color;
 }
 
 // 列表本体：只放一页的行，固定高度，不滚动
 .queue-list {
   height: $queue-body;
   overflow: hidden;
+  // 和下面的分页条之间也隔一条
+  border-bottom: 1px solid $separator-color;
 }
 
 // 行首箭头 / 行尾删除：尺寸全部自己定。
@@ -634,6 +708,20 @@ $queue-block: $queue-body + $queue-pager;
 .queue-item {
   // 固定行高，保证一页 4 行的高度是确定的（队列不足 4 条时下面留白）
   height: $queue-row;
+
+  // 封面：正方形 + rounded-borders，和收起态播放条一致（原来是 38px 圆角头像）。
+  // sam 保留原图比例：正方形封面正好铺满，其它比例用 contain 上下留白
+  .queue-item__cover {
+    width: $queue-cover;
+    height: $queue-cover;
+  }
+
+  // 两行标题：字号压到 13px、行高 1.35，两行 ≈ 35px。
+  // 默认的 14px/1.5 两行几乎顶满 48px 行高，看着挤
+  .queue-item__title {
+    font-size: 13px;
+    line-height: 1.35;
+  }
 
   .queue-arrows,
   .queue-remove {
@@ -669,31 +757,13 @@ $queue-block: $queue-body + $queue-pager;
   }
 }
 
-// 分页条：点箭头翻页
+// 分页条：只有原生分页控件，居中一行。
+// 注意不要在这里给 .q-btn 定死宽高，QPagination 的按钮是 2.572em 高的
 .queue-pager {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   height: $queue-pager;
-  padding: 0 4px;
-  color: rgba(0, 0, 0, .6);
-
-  .q-btn {
-    min-width: 0;
-    min-height: 0;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    font-size: 13px; // 图标 1.715em ≈ 22.3px
-    line-height: 1;
-  }
-}
-
-.queue-pager__info {
-  flex: 1 1 auto;
-  text-align: center;
-  font-size: 12px;
-  line-height: 1;
 }
 
 // 视口太矮，连「封面 + 4 行」都放不下时，列表改为盖在封面下沿

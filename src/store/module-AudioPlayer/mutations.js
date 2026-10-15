@@ -3,6 +3,12 @@ const mutations = {
     state.hide = !state.hide;
   },
 
+  // 直接设定收起/展开。收起和展开不是对称动作：详情面板这类"由别处决定"的场景
+  // 必须写成确定值，用 toggle 会因为时序（同一帧里还有别的写入）反着来
+  SET_HIDE(state, value) {
+    state.hide = Boolean(value);
+  },
+
   PLAY(state) {
     state.playing = true;
   },
@@ -24,34 +30,43 @@ const mutations = {
 
     state.queueIndex = index;
     state.playing = true;
-
-    // 同步 metadata 到 currentPlayingFile
-    state.currentPlayingFile = { ...state.queue[index] };
   },
 
   NEXT_TRACK(state) {
+    // 没有选中曲目时不动（队列空 / 当前这首被移除过）
+    if (state.queueIndex < 0) return;
+
     if (state.queueIndex < state.queue.length - 1) {
       state.queueIndex += 1;
       state.playing = true;
-      state.currentPlayingFile = { ...state.queue[state.queueIndex] };
     }
   },
 
   PREVIOUS_TRACK(state) {
+    if (state.queueIndex < 0) return;
+
     if (state.queueIndex > 0) {
       state.queueIndex -= 1;
       state.playing = true;
-      state.currentPlayingFile = { ...state.queue[state.queueIndex] };
     }
   },
 
-  SET_QUEUE(state, payload) {
-    state.queue = payload.queue;
-    state.queueIndex = payload.index;
+  // 换整个队列：队列里所有曲目都属于 work，作品级字段只记这一份
+  SET_QUEUE(state, { work, tracks, index }) {
+    state.queueWork = {
+      id: work.id,
+      album: work.title || '',
+      artist: work.circle && work.circle.name ? work.circle.name : '',
+      nsfw: work.nsfw === true
+    };
+    state.queue = tracks;
+    state.queueIndex = index;
+  },
 
-    if (payload.queue[payload.index]) {
-      state.currentPlayingFile = { ...payload.queue[payload.index] };
-    }
+  // 只动队列内容（重排、挪动当前曲目的位置），作品不变
+  SET_QUEUE_TRACKS(state, { tracks, index }) {
+    state.queue = tracks;
+    state.queueIndex = index;
   },
 
   // 彻底复位（登出等认证边界使用）：停止播放并清空所有与"当前播放内容"相关的状态
@@ -61,53 +76,33 @@ const mutations = {
     state.currentTime = 0;
     state.duration = 0;
     state.queue = [];
-    state.queueIndex = 0;
+    state.queueIndex = -1;
+    state.queueWork = null;
+    state.queueOpen = false;
+    state.lyricsOpen = false;
     state.currentLyric = "";
+    state.lyricAvailable = false;
+    state.lyricLoading = false;
+    state.lyricsWanted = false;
     state.seekTime = -1;
     state.sleepTime = null;
     state.sleepMode = false;
-    state.currentPlayingFile = {
-      hash: null,
-      title: "",
-      album: "",
-      artist: "",
-      mediaStreamUrl: "",
-      mediaDownloadUrl: ""
-    };
   },
 
   EMPTY_QUEUE(state) {
     state.playing = false;
     state.queue = [];
-    state.queueIndex = 0;
-    state.currentPlayingFile = {
-      hash: null,
-      title: "",
-      album: "",
-      artist: "",
-      mediaStreamUrl: "",
-      mediaDownloadUrl: ""
-    };
-  },
-
-  ADD_TO_QUEUE(state, file) {
-    state.queue.push(file);
+    state.queueIndex = -1;
+    state.queueWork = null;
   },
 
   REMOVE_FROM_QUEUE(state, index) {
     state.queue.splice(index, 1);
 
     if (index === state.queueIndex) {
+      // 移除的正是当前这首：不再选中任何曲目（队列剩下的还留着）
       state.playing = false;
-      state.queueIndex = 0;
-      state.currentPlayingFile = {
-        hash: null,
-        title: "",
-        album: "",
-        artist: "",
-        mediaStreamUrl: "",
-        mediaDownloadUrl: ""
-      };
+      state.queueIndex = -1;
     } else if (index < state.queueIndex) {
       state.queueIndex -= 1;
     }
@@ -119,23 +114,6 @@ const mutations = {
 
   SET_CURRENT_TIME(state, second) {
     state.currentTime = second
-  },
-
-  // 添加文件到当前 track 后面播放
-  PLAY_NEXT(state, file) {
-    state.queue.splice(state.queueIndex + 1, 0, file);
-  },
-
-  CHANGE_PLAY_MODE(state) {
-    const playModes = [
-      { id: 0, name: "order" },
-      { id: 1, name: "all repeat" },
-      { id: 2, name: "repeat once" },
-      { id: 3, name: "shuffle" }
-    ];
-
-    const index = (state.playMode.id >= playModes.length - 1) ? 0 : (state.playMode.id + 1);
-    state.playMode = playModes[index];
   },
 
   TOGGLE_MUTED(state) {
@@ -169,6 +147,36 @@ const mutations = {
 
   SET_CURRENT_LYRIC(state, line) {
     state.currentLyric = line;
+  },
+
+  SET_QUEUE_OPEN(state, value) {
+    state.queueOpen = Boolean(value);
+  },
+
+  SET_LYRICS_OPEN(state, value) {
+    state.lyricsOpen = Boolean(value);
+  },
+
+  SET_LYRIC_AVAILABLE(state, value) {
+    state.lyricAvailable = Boolean(value);
+  },
+
+  SET_LYRIC_LOADING(state, value) {
+    state.lyricLoading = Boolean(value);
+  },
+
+  // 播放列表：点一次展开、再点一次收起。和歌词互不影响，两者可以同时开着
+  TOGGLE_QUEUE(state) {
+    state.queueOpen = !state.queueOpen;
+  },
+
+  // 歌词开关：打开时同时记住"想要歌词"（换到没有歌词的曲目只是暂时收起，
+  // 下一首有歌词会自动展开），关掉时就是真的关掉
+  TOGGLE_LYRICS(state) {
+    const wanted = state.lyricsOpen !== true;
+
+    state.lyricsWanted = wanted;
+    state.lyricsOpen = wanted;
   },
 
   SET_SLEEP_TIMER(state, time) {
