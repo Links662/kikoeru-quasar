@@ -1,9 +1,12 @@
 <template>
   <q-layout view="hHh Lpr lFf" class="bg-grey-3" :style="layoutStyle">
     <q-header ref="header" class="shadow-4">
-      <q-toolbar>
+      <q-toolbar
+        :class="{ 'nav-icons': !showNavLabel }"
+        :style="navIconStyle"
+      >
         <!-- 屏幕变窄时先收掉 Kikoeru 标志（只在宽屏显示），
-             再窄到手机尺寸才让导航缩成纯图标 -->
+             再窄到 5 个文字项放不下时才让导航缩成纯图标 -->
         <q-toolbar-title shrink class="gt-sm q-mr-md">
           <router-link :to="'/'" class="text-white text-weight-bold">
             Kikoeru
@@ -11,13 +14,13 @@
         </q-toolbar-title>
 
         <!-- 导航：固定一行，一行放不下的项收进末尾的下拉菜单 -->
-        <div ref="navRow" class="nav-scroll row no-wrap items-center">
+        <div ref="navRow" class="nav-scroll col row no-wrap items-center overflow-hidden">
           <q-btn
             v-for="(item, index) in shownNavItems"
             :key="'nav' + index"
             flat
             dense
-            class="nav-btn"
+            class="nav-btn col-auto q-mr-xs text-white"
             :class="{ 'nav-active': item.active === true }"
             :icon="item.icon"
             :label="showNavLabel ? item.title : undefined"
@@ -28,7 +31,7 @@
             @click="onNavClick(item)"
           />
 
-          <q-btn v-if="hiddenNavItems.length" ref="navMore" flat dense round class="nav-btn"
+          <q-btn v-if="hiddenNavItems.length" ref="navMore" flat dense round class="nav-btn nav-more col-auto q-mr-xs text-white"
             icon="keyboard_arrow_down" aria-label="更多">
             <q-menu anchor="bottom right" self="top right" :offset="[0, 4]">
               <q-list dense class="nav-more-list">
@@ -56,13 +59,13 @@
         </div>
 
         <!-- 只用来量按钮宽度的隐藏行 -->
-        <div ref="navMeasure" class="nav-measure row no-wrap items-center" aria-hidden="true">
+        <div ref="navMeasure" class="nav-measure absolute-top-left invisible row no-wrap items-center" aria-hidden="true">
           <q-btn
             v-for="(item, index) in navItems"
             :key="'measure' + index"
             flat
             dense
-            class="nav-btn"
+            class="nav-btn col-auto q-mr-xs text-white"
             :icon="item.icon"
             :label="showNavLabel ? item.title : undefined"
             tabindex="-1"
@@ -124,8 +127,7 @@
       <transition name="work-panel-slide">
         <div
           v-if="isMobilePanel && workId !== null"
-          class="work-panel-mobile bg-white"
-          :style="mobilePanelStyle"
+          class="work-panel-mobile fixed-top bg-white"
         >
           <WorkPanel :key="workId" :workid="workId" @close="closePanel" />
         </div>
@@ -147,6 +149,18 @@ import NotifyMixin from '../mixins/Notification.js'
 import { audioEngine } from '../services/AudioEngine'
 import { endSession } from '../services/session'
 import { mapGetters, mapMutations, mapState } from 'vuex'
+
+// 5 个 14px 两字标签 + 更多约 382px，加工具栏内边距并预留“更多”的
+// 测量余量后取 420px。它只决定文字/纯图标的最小边界，具体显示几项
+// 仍交给 measureNav 按实际宽度计算。
+const NAV_LABELS_MIN_VIEWPORT_WIDTH = 420
+
+// 纯图标模式的按钮触控区；CSS 通过 --nav-icon-size 使用同一个值。
+const NAV_ICON_BUTTON_SIZE = 40
+
+// 文字模式下“更多”按钮的保守占位宽度。实际 dense round 按钮约 34px，
+// 加 3px 右边距约 37px，这里多留一点余量，避免主行被塞满。
+const NAV_LABEL_MORE_RESERVE = 46
 
 export default {
   name: 'MainLayout',
@@ -182,7 +196,9 @@ export default {
     },
 
     showNavLabel () {
-      this.scheduleMeasureNav()
+      // 跨越文字/图标边界后，等这一次 DOM 更新完成就重新量，
+      // 避免先按旧数量渲染出一瞬间溢出的按钮
+      this.$nextTick(this.measureNav)
     },
 
     sharedConfig (config) {
@@ -284,10 +300,17 @@ export default {
       'hasTrack'
     ]),
 
-    // 顶部导航是否显示文字：等 Kikoeru 标志先收掉之后，
-    // 再窄（低于 sm，手机尺寸）才把导航缩成纯图标
+    // 顶部导航是否显示文字：只要还能放下 5 个文字项就保留文字，
+    // 再窄才整体转为纯图标；更宽时由 measureNav 逐步放出更多项。
     showNavLabel () {
-      return this.$q.screen.gt.xs
+      return this.$q.screen.width >= NAV_LABELS_MIN_VIEWPORT_WIDTH
+    },
+
+    // 文字和图标两行共用同一个尺寸变量，避免各自绑定一份
+    navIconStyle () {
+      return {
+        '--nav-icon-size': `${NAV_ICON_BUTTON_SIZE}px`
+      }
     },
 
     // 顶部导航的全部条目，写在一处，顺序就是显示顺序：
@@ -380,17 +403,11 @@ export default {
     // 页面里的吸顶搜索条要刚好贴在 header 下面（播放器展开时 header 会变高）
     layoutStyle () {
       return {
-        '--app-header-height': `${this.headerHeight}px`
+        '--app-header-height': `${this.headerHeight}px`,
+        '--app-footer-height': `${this.footerHeight}px`
       }
     },
 
-    // 移动端面板只覆盖内容区，所以要用 header / footer 的实际高度定位
-    mobilePanelStyle () {
-      return {
-        top: `${this.headerHeight}px`,
-        bottom: `${this.footerHeight}px`
-      }
-    }
   },
 
   methods: {
@@ -453,7 +470,7 @@ export default {
 
       if (overflowed === true) {
         // 末尾还要放一个下拉按钮，按剩下给它的宽度再算一次
-        const moreWidth = 46
+        const moreWidth = this.showNavLabel ? NAV_LABEL_MORE_RESERVE : NAV_ICON_BUTTON_SIZE
         used = 0
         for (let i = 0; i < buttons.length; i++) {
           used += widths[i]
@@ -637,10 +654,6 @@ export default {
     logout () {
       // 主动登出：停播 + 清本地会话 + 断开 socket + 回登录页，细节见 services/session.js
       endSession(this)
-    },
-
-    back () {
-      this.$router.go(-1)
     }
   },
 }
@@ -649,19 +662,18 @@ export default {
 
 <style lang="scss" scoped>
 // 顶部导航：固定一行，放不下的项由下拉菜单接管
-  .nav-scroll {
-    flex: 1 1 0%;
-    min-width: 0;
-    overflow: hidden;
+// 纯图标模式：40px 触控区，按钮之间不再额外留 margin。
+// 图标仍为 24px，因此图标边缘间距约 16px。
+  .nav-icons .nav-btn {
+    width: var(--nav-icon-size, 40px);
+    height: var(--nav-icon-size, 40px);
+    margin-right: 0 !important;
   }
 
-// 只用于量宽度，不参与布局
-  .nav-measure {
-    position: absolute;
-    top: 0;
-    left: 0;
-    visibility: hidden;
-    pointer-events: none;
+// “更多”始终贴住导航行右端，剩余空间留在它与最后一个可见项之间
+  .nav-more {
+    margin-left: auto;
+    margin-right: 0 !important;
   }
 
 // “更多”下拉菜单：紧凑排布，去掉图标与文字之间的多余留白
@@ -684,9 +696,8 @@ export default {
 
 // 移动端作品详情面板：只覆盖内容区（header 与 footer 之间）
   .work-panel-mobile {
-    position: fixed;
-    left: 0;
-    right: 0;
+    top: var(--app-header-height, 0px);
+    bottom: var(--app-footer-height, 0px);
     z-index: 2500;
   }
 

@@ -1,11 +1,11 @@
 <template>
-  <div class="q-mx-md q-mt-md">
+  <q-page class="q-px-md q-pt-md">
     <!-- 窄屏：搜索条平时缩在蓝色导航栏后面（不占位），在列表顶部下拉才滑出来 -->
     <div
       v-if="isNarrowScreen"
       ref="searchBar"
-      class="works-search-bar"
-      :class="{ 'works-search-bar--shown': narrowSearchVisible }"
+      class="works-search-bar bg-grey-3"
+      :class="{ 'works-search-bar--shown shadow-2': narrowSearchVisible }"
     >
       <q-input
         ref="searchInput"
@@ -15,8 +15,7 @@
         v-model="keyword"
         debounce="500"
         :placeholder="'搜索作品 / 社团 / 声优…'"
-        class="works-search"
-        @focus="searchFocused = true"
+        class="works-search full-width"
         @blur="handleSearchBlur"
         @keydown.esc="blurSearchInput"
         @keyup.enter="syncKeywordToRoute($event.target.value)"
@@ -30,8 +29,8 @@
 
     <RecentList />
 
-    <div class="works-header-row q-my-sm">
-      <div class="works-title text-h5 text-weight-regular">
+    <div class="row no-wrap items-center justify-between q-my-sm">
+      <div class="works-title col text-h5 text-weight-regular">
         {{ pageTitle }}
         <span v-show="pagination.totalCount">
           ({{ pagination.totalCount }})
@@ -39,7 +38,7 @@
       </div>
 
       <!-- 宽屏：搜索框与标题同行靠右 -->
-      <div v-if="wideSearchVisible" class="works-search-wrap">
+      <div v-if="wideSearchVisible" class="works-search-wrap col-auto q-ml-md">
         <q-input
           dense
           rounded
@@ -47,7 +46,7 @@
           v-model="keyword"
           debounce="500"
           :placeholder="'搜索作品 / 社团 / 声优…'"
-          class="works-search"
+          class="works-search full-width"
           @keyup.enter="syncKeywordToRoute($event.target.value)"
         >
           <template v-slot:append>
@@ -59,20 +58,21 @@
     </div>
 
     <div class="q-my-sm">
-      <div v-if="works.length" class="row justify-between q-mb-sm">
+      <div v-if="works.length || hasActiveFilters" class="row items-center q-mb-sm">
         <!-- 排序选择框 -->
-        <div class="row">
+        <div class="col row items-center">
           <q-select dense rounded outlined behavior="menu" bg-color="white" transition-show="scale"
             transition-hide="scale" v-model="sortOption" :options="options" label="排序" class="q-mr-sm" />
           <q-btn dense rounded unelevated color="white" class="sort-btn" text-color="black"
             :icon="direction ? 'arrow_downward' : 'arrow_upward'" @click="switchSortMode" />
         </div>
-        <!-- 分页控件上 -->
-        <div class="row justify-center gt-xs">
-          <q-pagination v-model="pagination.currentPage" :max="pagination.totalPages" :boundary-links="$q.screen.gt.sm" direction-links color="primary"
-            input />
+
+        <div class="col-auto row items-center justify-center gt-xs">
+          <q-checkbox dense v-model="filters.allAges" label="全年龄" color="primary" class="q-mr-md" />
+          <q-checkbox dense v-model="filters.subtitle" label="有字幕" color="primary" />
         </div>
-        <div class="row items-center q-gutter-x-sm">
+
+        <div class="col row items-center justify-end q-gutter-x-sm">
           <!-- 切换显示模式 -->
           <div class="col-auto">
             <q-btn-toggle dense rounded spread v-model="listMode" toggle-color="primary" color="white"
@@ -99,6 +99,23 @@
               ]" />
           </div>
         </div>
+
+      </div>
+
+      <div
+        v-if="works.length || hasActiveFilters"
+        class="row items-center justify-center lt-sm q-my-sm"
+      >
+        <q-checkbox dense v-model="filters.allAges" label="全年龄" color="primary" class="q-mr-md" />
+        <q-checkbox dense v-model="filters.subtitle" label="有字幕" color="primary" />
+      </div>
+
+      <div
+        v-if="works.length"
+        class="row justify-center gt-xs q-mb-sm"
+      >
+        <q-pagination v-model="pagination.currentPage" :max="pagination.totalPages" direction-links color="primary"
+          input />
       </div>
 
       <q-list v-if="listMode === 'list'" bordered separator class="shadow-2">
@@ -110,13 +127,23 @@
           <WorkCard :metadata="work" :thumbnailMode="!detailMode" class="fit"/>
         </div>
       </div>
+
+      <div
+        v-if="!works.length && hasActiveFilters"
+        class="works-empty text-center text-grey q-my-lg"
+      >
+        没有符合当前筛选条件的作品
+        <div class="q-mt-sm">
+          <q-btn flat dense no-caps color="primary" label="清除筛选" @click="clearFilters" />
+        </div>
+      </div>
       <!-- 分页控件 -->
       <div class="row justify-center q-my-sm">
         <q-pagination v-model="pagination.currentPage" :max="pagination.totalPages" direction-links color="primary"
           input />
       </div>
     </div>
-  </div>
+  </q-page>
 </template>
 
 <script>
@@ -125,6 +152,77 @@ import WorkListItem from 'components/WorkListItem'
 import NotifyMixin from '../mixins/Notification.js'
 import RecentList from 'components/RecentList'
 import { mapState } from 'vuex'
+
+const SORT_OPTIONS = [
+  {
+    label: '加入时间',
+    order: 'insert_time',
+    sort: 'desc'
+  },
+  {
+    label: '发布时间',
+    order: 'release',
+    sort: 'desc'
+  },
+  {
+    label: 'RJ号排序',
+    order: 'id',
+    sort: 'desc'
+  },
+  {
+    label: '评价排序',
+    order: 'rate_average_2dp',
+    sort: 'desc'
+  },
+  {
+    label: '销量排序',
+    order: 'dl_count',
+    sort: 'desc'
+  }
+]
+
+const DEFAULT_SORT_OPTION = SORT_OPTIONS[0]
+const DEFAULT_FILTERS = { allAges: false, subtitle: false }
+
+const readStoredSortOption = () => {
+  const stored = localStorage.getItem('sortOption')
+  if (!stored) return { ...DEFAULT_SORT_OPTION }
+
+  try {
+    const parsed = JSON.parse(stored)
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SORT_OPTION }
+
+    // 忽略不在当前排序白名单中的本地状态。
+    const option = SORT_OPTIONS.find(item => item.order === parsed.order)
+    if (!option) return { ...DEFAULT_SORT_OPTION }
+
+    return {
+      ...option,
+      sort: parsed.sort === 'asc' ? 'asc' : 'desc'
+    }
+  } catch {
+    localStorage.removeItem('sortOption')
+    return { ...DEFAULT_SORT_OPTION }
+  }
+}
+
+const readStoredFilters = () => {
+  const stored = localStorage.getItem('workFilters')
+  if (!stored) return { ...DEFAULT_FILTERS }
+
+  try {
+    const parsed = JSON.parse(stored)
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_FILTERS }
+
+    return {
+      allAges: parsed.allAges === true,
+      subtitle: parsed.subtitle === true
+    }
+  } catch {
+    localStorage.removeItem('workFilters')
+    return { ...DEFAULT_FILTERS }
+  }
+}
 
 export default {
   name: 'Works',
@@ -138,22 +236,6 @@ export default {
   },
 
   data () {
-    const storedSort = localStorage.getItem("sortOption");
-    let sortOption = null;
-    if (storedSort) {
-      try {
-        sortOption = JSON.parse(storedSort);
-      } catch {
-        localStorage.removeItem('sortOption');
-      }
-    }
-    else {
-      sortOption = {
-        label: '加入时间',
-        order: 'insert_time',
-        sort: 'desc'
-      }
-    }
     return {
       listMode: 'detail',
       showLabel: true,
@@ -162,7 +244,6 @@ export default {
       pageTitle: '',
       keyword: '',
       searchRevealed: false, // 手机上是否已下拉出搜索框
-      searchFocused: false, // 搜索框是否正在输入
       pullStart: null, // 下拉手势起点
       pullSuppressed: false, // 本次触摸已经用于收起搜索框，不再参与下拉手势
       pagination: {
@@ -172,39 +253,10 @@ export default {
         pageSize: 12 // 每页数量
       },
       seed: 7, // random sort
-      sortOption: sortOption,
-      options: [
-        {
-          label: '加入时间',
-          order: 'insert_time',
-          sort: 'desc'
-        },
-        {
-          label: '发布时间',
-          order: 'release',
-          sort: 'desc'
-        },
-        {
-          label: 'RJ号排序',
-          order: 'id',
-          sort: 'desc'
-        },
-        {
-          label: 'R18排序',
-          order: 'nsfw',
-          sort: 'desc'
-        },
-        {
-          label: '评价排序',
-          order: 'rate_average_2dp',
-          sort: 'desc'
-        },
-        {
-          label: '销量排序',
-          order: 'dl_count',
-          sort: 'desc'
-        },
-      ]
+      sortOption: readStoredSortOption(),
+      options: SORT_OPTIONS,
+      filters: readStoredFilters(),
+      requestId: 0
     }
   },
 
@@ -273,6 +325,10 @@ export default {
     },
     direction () {
       return this.sortOption.sort === 'desc'
+    },
+
+    hasActiveFilters () {
+      return this.filters.allAges === true || this.filters.subtitle === true
     },
 
     // 详情面板打开后会顶开右侧内容，可用的宽度要减掉面板宽度（移动端面板是浮层，不占宽度）
@@ -346,6 +402,14 @@ export default {
       this.reset();
     },
 
+    filters: {
+      deep: true,
+      handler (newFilters) {
+        localStorage.workFilters = JSON.stringify(newFilters);
+        this.reset();
+      }
+    },
+
     showLabel (newLabelSetting) {
       localStorage.showLabel = newLabelSetting;
     },
@@ -356,6 +420,14 @@ export default {
 
     detailMode(newModeSetting) {
       localStorage.detailMode = newModeSetting;
+    },
+
+    // 详情面板里的评分、收听状态和短评改动后，关闭面板时刷新当前页，
+    // 让卡片上的“我的记录”摘要与刚保存的内容保持一致。
+    workId (newWorkId, oldWorkId) {
+      if (oldWorkId !== null && newWorkId === null && this.$route.name === 'works') {
+        this.requestWorksQueue()
+      }
     },
   },
 
@@ -437,14 +509,12 @@ export default {
       if (bar && target && target.nodeType && bar.contains(target)) return
 
       this.searchRevealed = false
-      this.searchFocused = false
       // 同一次触摸紧接着的下拉不再算“拉出搜索”，免得刚收起又弹出来
       if (event.type === 'touchstart') this.pullSuppressed = true
     },
 
     // 空着不输入又失焦时收回去；有关键词时保持钉住，方便边看结果边改词
     handleSearchBlur () {
-      this.searchFocused = false
       if (this.isNarrowScreen !== true) return
       if (this.keyword !== '') return
       this.searchRevealed = false
@@ -466,7 +536,13 @@ export default {
         sort: this.sortOption.sort === 'desc' ? 'asc' : 'desc'
       }
     },
+
+    clearFilters () {
+      this.filters = { ...DEFAULT_FILTERS }
+    },
+
     requestWorksQueue() {
+      const currentRequestId = ++this.requestId
       const params = {
         order: this.sortOption.order,
         sort: this.sortOption.sort,
@@ -474,22 +550,29 @@ export default {
         pageSize: this.pagination.pageSize, // 后端分页，每页多少条
         seed: this.seed
       };
+
+      if (this.filters.allAges === true) params.nsfw = false
+      if (this.filters.subtitle === true) params.subtitle = true
+
       return this.$axios.get(this.url, { params })
         .then((response) => {
-          const works = response.data.works;
-          this.works = works; // 直接覆盖，不再追加
-          this.pagination.totalCount = response.data.pagination.totalCount;
-          this.pagination.pageSize = response.data.pagination.pageSize;
-          this.pagination.totalPages = Math.ceil(this.pagination.totalCount / this.pagination.pageSize);
-          this.pagination.currentPage = response.data.pagination.currentPage;
+          if (currentRequestId !== this.requestId) return
+
+          const pagination = response.data.pagination
+          const totalCount = Number(pagination.totalCount) || 0
+          this.works = response.data.works; // 直接覆盖，不再追加
+          this.pagination.totalCount = totalCount;
+          this.pagination.pageSize = pagination.pageSize;
+          this.pagination.totalPages = Math.max(1, Math.ceil(totalCount / pagination.pageSize));
+          this.pagination.currentPage = pagination.currentPage;
         })
         .catch((error) => {
+          if (currentRequestId !== this.requestId) return
           this.handleRequestError(error);
         });
     },
 
     handlePageChange(page) {
-      console.log("当前页码:", page); // 确保页码有更新
       this.pagination.currentPage = page || 1;
       this.requestWorksQueue();
     },
@@ -555,8 +638,11 @@ export default {
 
     reset () {
       this.refreshPageTitle()
-      this.pagination.currentPage = 1
       this.pagination.pageSize = 12
+      if (this.pagination.currentPage !== 1) {
+        this.pagination.currentPage = 1
+        return
+      }
       this.requestWorksQueue()
     },
 
@@ -588,25 +674,15 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.works-header-row {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-}
-
 // 标题：允许被压窄（auto 的最小宽度会把搜索框顶下去）；真遇到断不开的长词，
 // 宁可词内断行，也别让整行往右溢出
 .works-title {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .works-search-wrap {
-  flex: 0 1 auto;
   width: 260px;
   min-width: 180px;
-  margin-left: 12px;
 }
 
 // 窄屏的搜索条：天然位置就在导航栏下沿，收起时向上缩到蓝色导航栏背后、
@@ -617,12 +693,11 @@ export default {
   z-index: 1000;
   pointer-events: none;
 
-  // 通栏：抵消页面左右 16px 边距；上边把页面 q-mt-md 的 16px 一起抵消，
+  // 通栏：抵消页面左右 16px 边距；上边把页面 q-pt-md 的 16px 一起抵消，
   // 让它天然就贴在导航栏下沿；下边负值让收起时不占位（页面看起来像没它）
   height: 56px;
   margin: -16px -16px -40px;
   padding: 8px 16px;
-  background: #eee;
   transform: translateY(-100%);
   transition: transform 0.22s ease, margin-bottom 0.22s ease;
 }
@@ -631,11 +706,6 @@ export default {
   pointer-events: auto;
   margin-bottom: 8px;
   transform: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-.works-search {
-  width: 100%;
 }
 
 </style>

@@ -6,7 +6,7 @@
     class="cover-sfw"
   >
     <!-- 封面叠层默认被 Quasar 的 `.q-img__content > div` 撑了 16px 内边距，
-         只有带 !important 的 no-padding 能压掉；下面那层只是内缩 5px -->
+         叠加内容统一放在 transparent no-padding 包装层里 -->
     <div class="absolute-top-left transparent no-padding">
       <q-chip
         dense
@@ -26,8 +26,10 @@
       </q-chip>
     </div>
 
-    <div v-if="release" class="absolute-bottom-right cover-meta">
-      {{release}}
+    <div v-if="release" class="absolute-bottom-right transparent no-padding">
+      <q-badge color="brown" text-color="white" class="cover-meta-badge q-ma-xs">
+        {{ release }}
+      </q-badge>
     </div>
   </q-img>
 </template>
@@ -35,6 +37,7 @@
 <script>
 import { copyToClipboard } from 'quasar'
 import NotifyMixin from '../mixins/Notification.js'
+import { formatRJLabel } from '../utils/rjCode'
 
 export default {
   name: 'CoverSFW',
@@ -70,18 +73,9 @@ export default {
       return this.workid ? `/api/cover/${this.workid}?token=${token}` : ""
     },
 
-    rjcode () {
-      if (this.workid >= 1000000)
-      {
-        return (`00000000${this.workid}`).slice(-8)
-      } else {
-        return (`000000${this.workid}`).slice(-6)
-      }
-    },
-
     // 角标上显示的和复制出去的是同一份文本，别在两处各拼一次
     rjText () {
-      return `RJ${this.rjcode}`
+      return this.workid ? formatRJLabel(this.workid) : ''
     },
 
     hasTouch () {
@@ -127,9 +121,4 @@ export default {
   max-width: 560px;
 }
 
-// 右下角的发售日：盖过 Quasar 给 `.q-img__content > div` 的 16px 内边距，
-// 所以必须是 scoped（多一个属性选择器才比那条规则具体）
-.cover-meta {
-  padding: 5px;
-}
 </style>

@@ -7,6 +7,7 @@
     <q-table class="list-table" :rows="filteredItems" :columns="columns" row-key="id" flat bordered wrap-cells
       :loading="loading" v-model:pagination="pagination" :rows-per-page-options="[25, 50, 100, 0]"
       :visible-columns="visibleColumns" :no-data-label="keyword ? '没有匹配的结果' : '暂时没有数据'"
+      table-header-class="text-grey-9"
       @row-click="openWorks">
       <!-- 搜索、计数、分页都放在表格顶部，避免和右下角的“回到顶部”按钮重叠 -->
       <template v-slot:top>
@@ -70,8 +71,8 @@
         <q-td :props="props">
           <div class="rj-chips">
             <router-link v-for="id in props.row.recentWorks" :key="id" class="rj-chip" :to="`/work/${id}`"
-              :title="`打开 RJ${rjCode(id)}`" @click.stop>
-              RJ{{ rjCode(id) }}
+              :title="`打开 ${rjLabel(id)}`" @click.stop>
+              {{ rjLabel(id) }}
             </router-link>
           </div>
         </q-td>
@@ -82,6 +83,7 @@
 
 <script>
 import NotifyMixin from '../mixins/Notification.js'
+import { formatRJLabel } from '../utils/rjCode'
 
 export default {
   name: 'List',
@@ -214,9 +216,9 @@ export default {
       }
     },
 
-    // 作品 id 就是 RJ 号：7 位及以上补到 8 位，否则补到 6 位（与 WorkCard/WorkDetails 的规则一致）
-    rjCode (id) {
-      return String(id).padStart(id >= 1000000 ? 8 : 6, '0')
+    // 作品 id 的 RJ 展示文本统一由中立的格式化工具生成
+    rjLabel (id) {
+      return formatRJLabel(id)
     },
 
     // 表格行与名称链接共用，保留可中键新开标签页的链接
@@ -290,7 +292,6 @@ export default {
 .list-table :deep(.q-table thead th) {
   font-size: 14px;
   font-weight: 600;
-  color: #424242;
 }
 
 .list-table :deep(.q-table tbody td) {
@@ -300,7 +301,7 @@ export default {
 
 .list-table :deep(.q-table__top) {
   padding: 6px 16px;
-  border-bottom: 1px solid rgba(0, 0, 0, .12);
+  border-bottom: 1px solid $separator-color;
 }
 
 /* 表格顶栏里的搜索框 */
@@ -314,7 +315,7 @@ export default {
   }
 }
 
-/* “近期发售”列的 RJ 号标签：主题色淡底 + 主题色文字（Quasar 默认 primary #027be3） */
+/* “近期发售”列的 RJ 号标签：主题色淡底 + 主题色文字 */
 .rj-chips {
   display: flex;
   flex-wrap: wrap;
@@ -325,8 +326,8 @@ export default {
   margin: 2px;
   padding: 0 7px;
   border-radius: 9px;
-  background: rgba(2, 123, 227, .12);
-  color: #027be3;
+  background: rgba($primary, .12);
+  color: $primary;
   font-size: 12px;
   line-height: 18px;
   text-decoration: none;
@@ -334,7 +335,7 @@ export default {
 }
 
 .rj-chip:hover {
-  background: rgba(2, 123, 227, .24);
-  color: #01579b;
+  background: rgba($primary, .24);
+  color: $light-blue-10;
 }
 </style>

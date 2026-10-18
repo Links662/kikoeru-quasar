@@ -5,47 +5,37 @@
       :src="coverUrl"
       :ratio="4/3"
       img-class="cover-mask"
-      @mouseover="''"
-      @mouseout="''"
       @click="onClickPlay()"
-      class="square"
+      class="square shadow-2"
     >
       <!-- 封面叠层默认被 Quasar 的 `.q-img__content > div` 撑了 16px 内边距，
-           只有带 !important 的 no-padding 能压掉；下面那层只是内缩 5px -->
+           叠加内容统一放在 transparent no-padding 包装层里 -->
       <div class="absolute-top-left transparent no-padding">
         <q-chip dense square color="brown" text-color="white" class="q-ma-sm">
-          {{`RJ${recentwork.work_id}`}}
+          {{ rjLabel }}
         </q-chip>
       </div>
 
-      <div class="absolute-bottom-right cover-meta">
-        {{'上次播放到: ' + this.formatSeconds(recentwork.play_time)}}
-      </div>
-
-      <div class="text">
-        {{recentwork.file_name}}
+      <div class="absolute-bottom transparent no-padding">
+        <div class="recent-caption text-white q-px-sm q-py-xs">
+          <span class="text-caption text-weight-medium ellipsis-2-lines"> {{ recentwork.file_name }} </span>
+          <span class="text-caption"> 上次播放到: {{ this.formatSeconds(recentwork.play_time) }} </span>
+        </div>
       </div>
     </q-img>
 
-    <div class="underline-text">
-      <span class="mover-1">
-        {{recentwork.file_name}}
-      </span>
-    </div>
 
   </div>
 </template>
 
 <script>
 import NotifyMixin from '../mixins/Notification.js'
+import { formatRJLabel } from '../utils/rjCode'
 
 export default {
   name: 'RecentCard',
 
   mixins: [NotifyMixin],
-
-  components: {
-  },
 
   props: {
     recentwork: {
@@ -54,15 +44,14 @@ export default {
     }
   },
 
-  data () {
-    return {
-    }
-  },
-
   computed: {
     coverUrl () {
       const token = this.$q.localStorage.getItem('jwt-token') || ''
       return this.recentwork.work_id ? `/api/cover/${this.recentwork.work_id}?token=${token}` : ""
+    },
+
+    rjLabel () {
+      return this.recentwork.work_id ? formatRJLabel(this.recentwork.work_id) : ''
     },
   },
 
@@ -151,42 +140,10 @@ export default {
     transition: transform 100ms ease-out, border-radius 200ms ease-out;
     border-radius: 10px;
     margin-right: 10px;
-    box-shadow: 0 1px 5px rgba(128, 128, 128, 0.246), 0 2px 2px rgba(128, 128, 128, 0.102), 0 3px 1px -2px rgba(128, 128, 128, 0.116);
   }
 
-  // 照片右下角的“上次播放到”：盖过 Quasar 给 `.q-img__content > div` 的 16px 内边距，
-  // 所以必须是 scoped（多一个属性选择器才比那条规则具体）
-  .cover-meta {
-    padding: 5px;
-  }
-
-  .underline-text{
-    overflow: hidden;
-    position: relative;
-  }
-
-  .underline-text .mover-1 {
-    position: absolute;
-    transform: translate3d(0, 0, 0);
-    animation: moveSlideshow 10s linear infinite;
-  }
-
-  @keyframes moveSlideshow {
-    from { transform: translate3d(150px, 0, 0); }
-    to { transform: translate3d(-100%, 0, 0); }
-  }
-
-  .square .text {
-    display: none;
-    background: #181818ad;
-    color: #fff;
-    height: fit-content;
-    padding: 5px;
-    box-sizing: border-box;
-    transition: opacity 300ms ease-out, border-radius 200ms ease-out;
-    border-radius: 0 0 10px 10px;
-    font-size: 8px;
-    white-space: normal;
+  .recent-caption {
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
   }
 
   .square:hover {
@@ -196,7 +153,4 @@ export default {
     z-index: 999;
   }
 
-  .square:hover .text {
-    display: inline-block;
-  }
 </style>
