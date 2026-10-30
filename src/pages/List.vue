@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-px-md q-pt-md q-pb-md">
     <div class="text-h5 text-weight-regular q-mb-sm">
-      All {{ restrict }}
+      {{ pageTitle }}
     </div>
 
     <q-table class="list-table" :rows="filteredItems" :columns="columns" row-key="id" flat bordered wrap-cells
@@ -14,7 +14,7 @@
         <div class="row items-center full-width">
           <div class="col-12 col-sm-auto">
             <q-input dense rounded outlined v-model="keyword" class="list-search"
-              :placeholder="`Search for a ${restrict}...`">
+              :placeholder="searchPlaceholder">
               <template v-slot:append>
                 <q-icon v-if="keyword === ''" name="search" />
                 <q-icon v-else name="clear" class="cursor-pointer" @click="keyword = ''" />
@@ -84,6 +84,7 @@
 <script>
 import NotifyMixin from '../mixins/Notification.js'
 import { formatRJLabel } from '../utils/rjCode'
+import { workConditionLink } from '../utils/workQuery'
 
 export default {
   name: 'List',
@@ -91,7 +92,7 @@ export default {
   mixins: [NotifyMixin],
 
   props: {
-    restrict: {
+    conditionType: {
       type: String
     }
   },
@@ -139,21 +140,30 @@ export default {
   },
 
   computed: {
-    url () {
-      return `/api/${this.restrict}/`
+    pageTitle () {
+      const titles = {
+        circle: '全部社团',
+        tag: '全部标签',
+        va: '全部声优'
+      }
+      return titles[this.conditionType] || '列表'
     },
 
-    queryField () {
-      switch (this.restrict) {
-        case 'circles':
-          return 'circleId'
-        case 'tags':
-          return 'tagId'
-        case 'vas':
-          return 'vaId'
-        default:
-          return 'circleId'
+    searchPlaceholder () {
+      const placeholders = {
+        circle: '搜索社团名称…',
+        tag: '搜索标签名称…',
+        va: '搜索声优名称…'
       }
+      return placeholders[this.conditionType] || '搜索名称…'
+    },
+
+    apiField () {
+      return `${this.conditionType}s`
+    },
+
+    url () {
+      return `/api/${this.apiField}/`
     },
 
     filteredItems () {
@@ -223,7 +233,7 @@ export default {
 
     // 表格行与名称链接共用，保留可中键新开标签页的链接
     worksLink (item) {
-      return { path: '/works', query: { [this.queryField]: item.id } }
+      return workConditionLink(this.$route, this.conditionType, item.id)
     },
 
     openWorks (evt, row) {
@@ -256,7 +266,7 @@ export default {
       const favourite = previous ? 0 : 1
       item.favourite = favourite
 
-      this.$axios.put(`/api/${this.restrict}/${item.id}/favourite`, { favourite: !!favourite })
+      this.$axios.put(`/api/${this.apiField}/${item.id}/favourite`, { favourite: !!favourite })
         .then(() => {
           this.showSuccNotif(favourite ? `${item.name} 已收藏` : `${item.name} 已取消收藏`)
         })
