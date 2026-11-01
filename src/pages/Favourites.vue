@@ -5,14 +5,13 @@
     </div>
     <div class="row wrap justify-between items-center q-mb-sm">
       <div class="col-auto gt-xs">
-        <div class="app-control-group bg-white">
+        <div class="app-control-group">
           <q-btn-toggle
             v-model="progressFilter"
+            class="app-theme-control"
             unelevated
             spread
             toggle-color="primary"
-            color="white"
-            text-color="grey-9"
             :options="progressOptions"
           />
         </div>
@@ -33,7 +32,7 @@
           behavior="menu"
           dropdown-icon="keyboard_arrow_down"
           aria-label="进度筛选"
-          class="app-control-field progress-filter-select text-grey-9"
+          class="app-control-field progress-filter-select app-text"
           :menu-offset="[0, 6]"
         />
       </div>
@@ -47,7 +46,7 @@
     </div>
     <div>
       <div>
-        <div class="row justify-center text-grey" v-if="visibleWorks.length === 0">
+        <div class="row justify-center app-text-secondary" v-if="visibleWorks.length === 0">
           这里只显示已标记收听状态的作品。
         </div>
         <q-list bordered separator v-if="visibleWorks.length">
@@ -156,6 +155,14 @@ export default {
     this.requestWorksQueue()
   },
 
+  mounted() {
+    window.addEventListener('keydown', this.handlePageKeyEvent)
+  },
+
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.handlePageKeyEvent)
+  },
+
   watch: {
     sortBy(newSortOptionSetting) {
       localStorage.sortByFavourites = JSON.stringify(newSortOptionSetting);
@@ -168,6 +175,27 @@ export default {
   },
 
   methods: {
+    handlePageKeyEvent (e) {
+      if (e.repeat) return
+      if (this.$q.screen.lt.md && this.$store.state.WorkPanel.workId !== null) return
+      const now = Date.now()
+      if (this._lastKeyTime && (now - this._lastKeyTime < 300)) {
+        return
+      }
+      this._lastKeyTime = now
+      const activeEl = document.activeElement && document.activeElement.tagName
+        ? document.activeElement.tagName.toLowerCase()
+        : ''
+
+      if (['input', 'textarea'].includes(activeEl)) return
+
+      if (e.key === 'ArrowLeft' && this.pagination.currentPage > 1) {
+        this.changePage(this.pagination.currentPage - 1)
+      } else if (e.key === 'ArrowRight' && this.pagination.currentPage < this.pagination.totalPages) {
+        this.changePage(this.pagination.currentPage + 1)
+      }
+    },
+
     switchSortMode() {
       this.sortBy = {
         ...this.sortBy,

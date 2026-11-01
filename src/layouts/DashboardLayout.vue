@@ -1,6 +1,6 @@
 <template>
   <q-layout view="hhh LpR fFf">
-    <q-header elevated class="bg-black">
+    <q-header class="bg-black shadow-1">
       <q-toolbar class="row no-wrap items-center">
         <!-- 屏幕变窄时先收掉「控制台」标志，再窄到手机尺寸才让导航缩成纯图标 -->
         <q-toolbar-title shrink class="gt-sm q-mr-md">控制台</q-toolbar-title>
@@ -133,7 +133,7 @@ export default {
 
 <style lang="scss" scoped>
 .dashboard-content :deep(.q-card) {
-  border: 1px solid $separator-color;
+  border: 1px solid var(--app-border);
   box-shadow: none;
 }
 </style>
