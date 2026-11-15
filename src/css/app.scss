@@ -4,12 +4,29 @@
   color-scheme: light;
   --app-page-bg: #{$grey-3};
   --app-surface: white;
+  --app-dashboard-header-bg: #{$grey-14};
   --app-text: #{rgba(black, 0.87)};
-  --app-text-secondary: #{rgba(black, 0.6)};
+  --app-text-secondary: #{$grey-6};
   --app-border: #{$separator-color};
+  --app-control-border: #{rgba(black, 0.24)};
   --app-shadow: #{rgba(black, 0.16)};
   --app-grip: #{rgba(black, 0.16)};
   --app-primary: #{$primary};
+  --app-accent: #{$primary};
+  --app-accent-contrast: white;
+  --app-danger: #{$negative};
+  --app-danger-fill: #{$negative};
+  --app-danger-contrast: white;
+  --app-highlight-red: #{$red};
+  --app-on-dark-danger: #{$red};
+  --app-lyric-text: #{$purple-8};
+  --app-selection-bg: #{$blue-1};
+  --app-selection-text: #{$blue-9};
+  --app-selection-accent: #{$primary};
+  --app-file-folder: #{$orange-9};
+  --app-file-text: #{$blue-grey-8};
+  --app-file-image: #{$deep-orange-8};
+  --app-file-other: #{$blue-grey-8};
   --app-browser-theme: #{$primary};
   --app-chip-age-bg: #{$light-green-2};
   --app-chip-age-text: #{$light-green-9};
@@ -26,9 +43,23 @@ body.body--dark {
   color-scheme: dark;
   --app-page-bg: #{$dark-page};
   --app-surface: #{$dark};
+  --app-dashboard-header-bg: var(--app-surface);
   --app-text: #{rgba(white, 0.87)};
-  --app-text-secondary: #{rgba(white, 0.6)};
+  --app-text-secondary: #{rgba(white, 0.65)};
   --app-border: #{rgba(white, 0.12)};
+  --app-control-border: #{rgba(white, 0.6)};
+  --app-accent: #{$blue-3};
+  --app-accent-contrast: #{$dark-page};
+  --app-danger: #{$red-11};
+  --app-danger-fill: #{$red-11};
+  --app-lyric-text: #{$purple-3};
+  --app-selection-bg: #{rgba($blue-5, 0.18)};
+  --app-selection-text: #{$blue-1};
+  --app-selection-accent: #{$blue-3};
+  --app-file-folder: #{$amber-3};
+  --app-file-text: #{$blue-grey-3};
+  --app-file-image: #{$deep-orange-3};
+  --app-file-other: #{$blue-grey-3};
   --app-shadow: #{rgba(black, 0.6)};
   --app-grip: #{rgba(white, 0.65)};
   --app-browser-theme: #{$dark};
@@ -42,6 +73,11 @@ body.body--dark {
 
 body.body--dark .app-main-header {
   background: var(--app-surface);
+}
+
+// 深色模式不使用 Quasar 的白色阴影，改用底部高亮线区分导航栏。
+body.body--dark .q-header.shadow-1 {
+  box-shadow: none;
   border-bottom: 1px solid var(--app-border);
 }
 
@@ -59,12 +95,53 @@ body.body--dark .q-menu {
   background: var(--app-surface);
 }
 
+.app-dashboard-header {
+  background: var(--app-dashboard-header-bg);
+}
+
 .app-text {
   color: var(--app-text);
 }
 
-.app-text-secondary {
+.app-text-secondary,
+.text-app-text-secondary {
   color: var(--app-text-secondary);
+}
+
+.text-app-accent {
+  color: var(--app-accent) !important;
+}
+
+.text-app-accent-contrast {
+  color: var(--app-accent-contrast) !important;
+}
+
+.bg-app-accent {
+  background: var(--app-accent) !important;
+}
+
+.text-app-danger {
+  color: var(--app-danger) !important;
+}
+
+.text-app-danger-contrast {
+  color: var(--app-danger-contrast) !important;
+}
+
+.bg-app-danger-fill {
+  background: var(--app-danger-fill) !important;
+}
+
+.text-app-highlight-red {
+  color: var(--app-highlight-red) !important;
+}
+
+.text-app-on-dark-danger {
+  color: var(--app-on-dark-danger) !important;
+}
+
+.app-lyric-text {
+  color: var(--app-lyric-text);
 }
 
 .app-theme-control {
@@ -108,7 +185,7 @@ a {
 .app-control-button {
   height: $toolbar-control-height;
   min-height: $toolbar-control-height;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--app-control-border);
   border-radius: $button-rounded-border-radius;
   background: var(--app-surface);
   color: var(--app-text);

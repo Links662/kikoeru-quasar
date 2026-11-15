@@ -22,21 +22,21 @@
       <div class="row q-gutter-x-sm col-auto">
         <router-link
           :to="workConditionLink($route, 'circle', metadata.circle.id)"
-          class="col-auto text-grey"
+          class="col-auto app-text-secondary"
           @click="handleWorkConditionClick($event, $route, 'circle', metadata.circle.id)"
         >
           {{ metadata.circle.name }}
         </router-link>
 
         <span class="col-auto">/</span>
-        <span class="col-auto text-grey">{{ metadata.release }}</span>
+        <span class="col-auto app-text-secondary">{{ metadata.release }}</span>
         <span class="col-auto">/</span>
 
         <router-link
           v-for="va in metadata.vas"
           :key="va.id"
           :to="workConditionLink($route, 'va', va.id)"
-          class="col-auto text-primary"
+          class="col-auto text-app-accent"
           @click="handleWorkConditionClick($event, $route, 'va', va.id)"
         >
           {{ va.name }}

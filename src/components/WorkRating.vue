@@ -4,7 +4,7 @@
       <q-rating
         :model-value="displayRating"
         :size="size"
-        color="grey-6"
+        color="app-text-secondary"
         color-selected="amber"
         color-half="amber"
         icon="star_border"
@@ -15,8 +15,22 @@
         aria-label="作品评分"
         @update:model-value="updateRating"
       />
+    </span>
 
-      <q-tooltip v-if="showRatingDistribution && sortedRatings.length" content-class="text-subtitle1">
+    <span class="text-weight-medium text-body1 text-app-highlight-red">{{ average }}</span>
+    <button
+      v-if="showRatingDistribution && sortedRatings.length"
+      type="button"
+      class="app-text-secondary bg-transparent no-border q-pa-none cursor-pointer"
+      :aria-label="`查看 ${rateCount} 人评分分布`"
+    >
+      ({{ rateCount }})
+      <q-menu
+        anchor="bottom middle"
+        self="top middle"
+        :offset="[0, 4]"
+        class="bg-grey-9 text-white q-pa-sm"
+      >
         <div>DLsite 平均: {{ average }}</div>
         <div v-for="rate in sortedRatings" :key="rate.review_point" class="row items-center">
           <div class="col">{{ rate.review_point }}星</div>
@@ -29,19 +43,43 @@
           />
           <div class="col">({{ rate.count }})</div>
         </div>
-      </q-tooltip>
-    </span>
+      </q-menu>
+    </button>
+    <span v-else class="app-text-secondary">({{ rateCount }})</span>
 
-    <span class="text-weight-medium text-body1 text-red">{{ average }}</span>
-    <span class="text-grey">({{ rateCount }})</span>
-
-    <template v-if="showReviewCount">
-      <span class="q-px-sm row items-center">
-        <q-icon name="chat" size="xs" />
-        <span class="q-ml-xs text-grey">({{ reviewCount }})</span>
-      </span>
+    <template v-if="showRank && rankEntries.length">
+      <button
+        type="button"
+        class="bg-transparent no-border q-pa-none cursor-pointer"
+        :aria-label="rankSummary"
+      >
+        <span class="row items-center q-pl-xs ">
+          <q-icon name="emoji_events" size="xs" color="amber-8" />
+          <span class="q-ml-xs app-text-secondary">({{ rankEntries.length }})</span>
+        </span>
+        <q-menu
+          anchor="bottom middle"
+          self="top middle"
+          :offset="[0, 4]"
+          class="bg-grey-9 text-white q-pa-sm"
+        >
+          <div class="text-weight-medium q-mb-xs">DLsite 排行</div>
+          <div
+            v-for="(rank, index) in rankEntries"
+            :key="`${rank.term}-${rank.category}-${rank.rank_date}-${index}`"
+          >
+            {{ formatRank(rank) }}
+          </div>
+        </q-menu>
+      </button>
     </template>
 
+    <template v-if="showReviewCount">
+      <span class="q-pl-xs row items-center">
+        <q-icon name="forum" size="xs" />
+        <span class="q-ml-xs app-text-secondary">({{ reviewCount }})</span>
+      </span>
+    </template>
   </div>
 </template>
 
@@ -70,6 +108,10 @@ export default {
       default: 'sm'
     },
     showReviewCount: {
+      type: Boolean,
+      default: false
+    },
+    showRank: {
       type: Boolean,
       default: false
     },
@@ -105,6 +147,22 @@ export default {
       return Number(this.metadata.review_count) || 0
     },
 
+    rankEntries () {
+      const ranks = Array.isArray(this.metadata.rank)
+        ? this.metadata.rank
+        : (this.metadata.rank ? [this.metadata.rank] : [])
+
+      return ranks.filter(rank => {
+        const value = Number(rank && rank.rank)
+        return Number.isFinite(value) && value > 0
+      })
+    },
+
+    rankSummary () {
+      if (!this.rankEntries.length) return ''
+      return `查看 DLsite 排行，共 ${this.rankEntries.length} 条`
+    },
+
     sortedRatings () {
       if (!Array.isArray(this.metadata.rate_count_detail)) return []
 
@@ -129,6 +187,19 @@ export default {
   },
 
   methods: {
+    formatRank (rank) {
+      const labels = {
+        day: '日榜',
+        week: '周榜',
+        month: '月榜',
+        year: '年榜',
+        total: '累计榜'
+      }
+      const term = labels[rank.term] || '排行榜'
+      const date = rank.rank_date ? ` · ${rank.rank_date}` : ''
+      return `${term}第 ${rank.rank} 名${date}`
+    },
+
     async updateRating (rating) {
       if (!rating || rating === this.personalRating) return
 

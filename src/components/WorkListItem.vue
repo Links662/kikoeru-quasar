@@ -17,7 +17,7 @@
         <div class="row q-gutter-x-sm q-gutter-y-xs">
           <router-link
             :to="workConditionLink($route, 'circle', metadata.circle.id)"
-            class="col-auto text-grey"
+            class="col-auto app-text-secondary"
             @click="handleWorkConditionClick($event, $route, 'circle', metadata.circle.id)"
           >
             {{ metadata.circle.name }}
@@ -29,7 +29,7 @@
             v-for="(va, index) in metadata.vas"
             :to="workConditionLink($route, 'va', va.id)"
             :key=index
-            class="col-auto text-primary"
+            class="col-auto text-app-accent"
             @click="handleWorkConditionClick($event, $route, 'va', va.id)"
           >
             {{ va.name }}
@@ -43,7 +43,7 @@
             v-for="(tag, index) in metadata.tags"
             :to="workConditionLink($route, 'tag', tag.id)"
             :key=index
-            class="col-auto text-grey"
+            class="col-auto app-text-secondary"
             @click="handleWorkConditionClick($event, $route, 'tag', tag.id)"
           >
             {{ tag.name }}

@@ -18,8 +18,8 @@
       align="left"
       no-caps
       inline-label
-      active-color="primary"
-      indicator-color="primary"
+      active-color="app-accent"
+      indicator-color="app-accent"
       class="q-mb-sm"
       aria-label="分类类型"
     >
@@ -44,15 +44,21 @@
     </div>
 
     <q-table class="list-table" :rows="items" :columns="columns" row-key="id" flat bordered dense wrap-cells
-      :loading="loading" :pagination="pagination" :rows-per-page-options="[]"
+      :loading="loading" v-model:pagination="pagination" binary-state-sort :rows-per-page-options="[]"
       :visible-columns="visibleColumns" :no-data-label="keyword ? '没有匹配的结果' : '暂时没有数据'"
       table-header-class="app-text"
-      @request="onTableRequest"
-      @row-click="openWorks">
+      @request="onTableRequest">
+      <template v-slot:no-data="{ message }">
+        <template v-if="!requestPending">
+          <q-icon class="q-table__bottom-nodata-icon" name="warning" />
+          {{ message }}
+        </template>
+      </template>
+
       <!-- 分页放到底部正中（左右方向键也可翻页，见 handlePageKeyEvent） -->
       <template v-slot:bottom>
         <div class="row items-center justify-center full-width">
-          <q-pagination :model-value="pagination.page" :max="pagesNumber" direction-links color="primary" input
+          <q-pagination :model-value="pagination.page" :max="pagesNumber" direction-links color="app-accent" input
             @update:model-value="changePage" />
         </div>
       </template>
@@ -65,18 +71,8 @@
 
       <!-- 排序箭头放在文字后面 -->
       <template v-slot:header-cell-count="props">
-        <q-th
-          :props="props"
-          class="sortable"
-          role="button"
-          tabindex="0"
-          aria-label="按作品数排序"
-          @click="props.sort('count')"
-          @keydown.enter.prevent="props.sort('count')"
-          @keydown.space.prevent="props.sort('count')"
-        >
+        <q-th :props="props" aria-label="按作品数排序">
           <span>作品数</span>
-          <q-icon name="arrow_upward" size="xs" class="q-table__sort-icon q-table__sort-icon--left" />
         </q-th>
       </template>
 
@@ -87,7 +83,7 @@
             round
             dense
             :icon="props.row.favourite ? 'star' : 'star_border'"
-            :color="props.row.favourite ? 'amber' : 'grey-6'"
+            :color="props.row.favourite ? 'amber' : 'app-text-secondary'"
             :aria-label="props.row.favourite ? '取消收藏' : '收藏'"
             @click.stop.prevent="toggleFavourite(props.row)"
           />
@@ -96,7 +92,7 @@
 
       <template v-slot:body-cell-name="props">
         <q-td :props="props">
-          <router-link class="text-primary" :to="worksLink(props.row)" :title="props.row.name" @click.stop>
+          <router-link class="text-app-accent" :to="worksLink(props.row)" @click.stop>
             {{ props.row.name }}
           </router-link>
         </q-td>
@@ -106,9 +102,8 @@
       <template v-slot:body-cell-recent="props">
         <q-td :props="props">
           <div class="row q-gutter-xs">
-            <router-link v-for="id in props.row.recentWorks" :key="id" :to="`/work/${id}`"
-              :title="`打开 ${rjLabel(id)}`" @click.stop>
-              <q-badge rounded outline color="primary">{{ rjLabel(id) }}</q-badge>
+            <router-link v-for="id in props.row.recentWorks" :key="id" :to="`/work/${id}`" @click.stop>
+              <q-badge rounded outline color="app-accent">{{ rjLabel(id) }}</q-badge>
             </router-link>
           </div>
         </q-td>
@@ -125,8 +120,8 @@ import SearchInput from 'components/SearchInput'
 
 const labelTabs = [
   { type: 'circle', label: '社团', icon: 'group', path: '/circles' },
-  { type: 'tag', label: '标签', icon: 'label', path: '/tags' },
-  { type: 'va', label: '声优', icon: 'mic', path: '/vas' }
+  { type: 'va', label: '声优', icon: 'mic', path: '/vas' },
+  { type: 'tag', label: '标签', icon: 'label', path: '/tags' }
 ]
 
 export default {
@@ -149,6 +144,8 @@ export default {
       items: [],
       keyword: '',
       loading: false,
+      requestPending: false,
+      loadingTimer: null,
       listRequestId: 0,
       requestScheduled: false,
       labelTabs,
@@ -181,6 +178,7 @@ export default {
   },
 
   beforeUnmount () {
+    clearTimeout(this.loadingTimer)
     window.removeEventListener('keydown', this.handlePageKeyEvent)
   },
 
@@ -258,18 +256,21 @@ export default {
       return formatRJLabel(id)
     },
 
-    // 表格行与名称链接共用，保留可中键新开标签页的链接
+    // 名称链接保留可中键新开标签页的能力
     worksLink (item) {
       return workConditionLink(this.$route, this.conditionType, item.id)
     },
 
-    openWorks (evt, row) {
-      this.$router.push(this.worksLink(row))
-    },
-
     requestList () {
       const requestId = ++this.listRequestId
-      this.loading = true
+      this.requestPending = true
+      clearTimeout(this.loadingTimer)
+      // 快速请求不展示进度，避免 loading 只闪一下；较慢请求仍能及时反馈。
+      this.loadingTimer = setTimeout(() => {
+        if (requestId === this.listRequestId) {
+          this.loading = true
+        }
+      }, 200)
       const params = {
         page: this.pagination.page,
         keyword: this.keyword,
@@ -279,6 +280,8 @@ export default {
       this.$axios.get(this.url, { params })
         .then((response) => {
           if (requestId !== this.listRequestId) return
+          clearTimeout(this.loadingTimer)
+          this.requestPending = false
           const { items, pagination } = response.data
           this.items = Array.isArray(items) ? items : []
           this.pagination.page = pagination.currentPage
@@ -288,6 +291,8 @@ export default {
         })
         .catch((error) => {
           if (requestId !== this.listRequestId) return
+          clearTimeout(this.loadingTimer)
+          this.requestPending = false
           this.loading = false
           if (error.response) {
             // 请求已发出，但服务器响应的状态码不在 2xx 范围内

@@ -2,13 +2,11 @@
   <q-dialog
     :model-value="modelValue"
     @update:model-value="$emit('update:modelValue', $event)"
-    persistent
   >
     <q-card class="sleep-mode-card">
-      <q-card-section class="row items-center no-wrap q-gutter-x-xs q-px-md q-pt-md q-pb-sm">
+      <q-card-section class="row items-center no-wrap q-px-md q-pt-md q-pb-none">
         <div class="col">
           <div class="text-h6">播放定时</div>
-          <div class="text-caption text-grey-6">到时自动暂停播放</div>
         </div>
         <q-btn
           flat
@@ -20,12 +18,12 @@
         />
       </q-card-section>
 
-      <q-card-section class="q-px-md q-pt-none">
+      <q-card-section class="q-px-md q-pt-sm q-pb-none">
         <div
           v-if="sleepMode"
-          class="sleep-mode-status row items-center q-gutter-x-sm q-py-sm q-px-md rounded-borders q-mb-sm"
+          class="sleep-mode-status row items-center q-py-sm q-px-md rounded-borders q-mb-sm"
         >
-          <q-icon name="schedule" size="20px" />
+          <q-icon name="schedule" size="20px" class="q-mr-sm" />
           <div class="col">
             <div class="text-weight-medium">已开启 · {{ sleepTime }}</div>
             <div class="text-caption">
@@ -39,14 +37,14 @@
             flat
             round
             dense
-            color="primary"
+            color="app-accent"
             icon="close"
             aria-label="关闭定时"
             @click="clearSleepTimer"
           />
         </div>
 
-        <div class="q-py-xs q-px-xs text-primary q-mb-md">
+        <div class="text-app-accent q-mb-sm">
           <div class="text-subtitle1 text-weight-medium">
             <template v-if="timerMode === 'custom' && customTimeInfo">
               {{ customTimeInfo.dayLabel }} {{ customTime }} 自动暂停
@@ -61,7 +59,7 @@
               {{ selectedQuickDuration.minutes }} 分钟后自动暂停
             </template>
           </div>
-          <div class="q-mt-xs text-caption app-text-secondary">
+          <div class="q-mt-none text-caption app-text-secondary">
             <template v-if="timerMode === 'custom' && customTimeInfo">
               约 {{ customTimeInfo.delayLabel }}后
             </template>
@@ -90,9 +88,9 @@
 
         <div
           v-if="timerMode === 'duration'"
-          class="sleep-mode-panel q-pa-md rounded-borders q-mb-sm"
+          class="sleep-mode-panel q-pa-md rounded-borders"
         >
-          <div class="text-caption text-weight-medium app-text-secondary q-mb-sm">
+          <div class="text-caption text-weight-medium app-text-secondary">
             快捷时长（分钟）
           </div>
           <q-slider
@@ -101,49 +99,40 @@
             :max="quickDurations.length - 1"
             :step="1"
             snap
-            :label-value="selectedQuickDuration.label"
-            color="primary"
-            track-size="40px"
+            dense
+            :marker-labels="(index) => String(quickDurations[index]?.minutes ?? '')"
+            marker-labels-class="app-text-secondary"
+            color="app-accent"
+            track-size="28px"
             thumb-size="0px"
             aria-label="快捷暂停时长"
             :aria-valuetext="selectedQuickDuration.label"
             @update:model-value="selectQuickDuration"
           />
-          <div class="row justify-between text-caption app-text-secondary q-mt-xs" aria-hidden="true">
-            <span
-              v-for="(duration, index) in quickDurations"
-              :key="duration.minutes"
-              :class="{ 'sleep-mode-slider-label--disabled': index === 0 }"
-            >
-              {{ duration.minutes }}
-            </span>
-          </div>
         </div>
 
-        <div v-else class="sleep-mode-panel q-pa-md rounded-borders q-mb-sm">
+        <div v-else class="sleep-mode-panel q-pa-md rounded-borders">
           <div class="text-caption text-weight-medium app-text-secondary q-mb-sm">
             指定结束时间
           </div>
           <q-input
             v-model="customTime"
             type="time"
-            label="结束时间"
             outlined
-            dense
             clearable
             step="60"
-            color="primary"
+            color="app-accent"
             class="full-width"
             aria-label="选择自动暂停播放的结束时间"
           />
         </div>
       </q-card-section>
 
-      <q-card-actions align="right" class="q-px-md q-pb-md">
+      <q-card-actions align="right" class="q-px-md q-pt-sm q-pb-sm">
         <q-btn
           flat
           no-caps
-          color="primary"
+          color="app-accent"
           :label="sleepMode ? '更新定时' : '开始计时'"
           :disable="!canStartTimer"
           @click="startTimer"
@@ -177,7 +166,6 @@ export default {
         { minutes: 30, label: '30 分钟' },
         { minutes: 45, label: '45 分钟' },
         { minutes: 60, label: '60 分钟' },
-        { minutes: 120, label: '120 分钟' }
       ]
     }
   },
@@ -345,15 +333,12 @@ export default {
 }
 
 .sleep-mode-status {
-  color: var(--q-primary);
-  background: color-mix(in srgb, var(--q-primary) 10%, transparent);
+  color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 10%, transparent);
 }
 
 .sleep-mode-panel {
-  background: color-mix(in srgb, var(--q-primary) 7%, transparent);
+  background: color-mix(in srgb, var(--app-accent) 7%, transparent);
 }
 
-.sleep-mode-slider-label--disabled {
-  opacity: 0.35;
-}
 </style>
