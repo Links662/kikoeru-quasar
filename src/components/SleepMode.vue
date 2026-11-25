@@ -82,6 +82,7 @@
           unelevated
           spread
           no-caps
+          no-wrap
           toggle-color="primary"
           class="full-width rounded-borders app-theme-control q-mb-md"
         />
@@ -144,6 +145,7 @@
 
 <script>
 import { mapState, mapMutations } from 'vuex'
+import { NOTIFICATION_TIMEOUTS } from '../utils/notificationTimeouts'
 
 export default {
   name: 'SleepMode',
@@ -320,7 +322,7 @@ export default {
         message,
         color: 'primary',
         icon: 'schedule',
-        timeout: 5000
+        timeout: NOTIFICATION_TIMEOUTS.success
       })
     }
   }
