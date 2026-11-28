@@ -1,8 +1,8 @@
 <template>
   <div class="column q-py-none">
     <div
-      v-for="(log, index) in logs"
-      :key="log.id ?? index"
+      v-for="log in logs"
+      :key="log.id"
       class="scanner-log-row row no-wrap items-start q-py-none"
     >
       <div class="log-time text-caption text-mono">
@@ -25,14 +25,6 @@
 </template>
 
 <script>
-const TYPE_DEPTH = {
-  phase: 0,
-  summary: 0,
-  progress: 1,
-  item: 2,
-  detail: 3
-}
-
 const INDENT_CLASSES = [
   'q-pl-none',
   'q-pl-sm',
@@ -62,15 +54,8 @@ export default {
       return date.toLocaleTimeString('zh-CN', { hour12: false })
     },
 
-    depth (log) {
-      const depth = Number.isInteger(log.depth)
-        ? log.depth
-        : TYPE_DEPTH[log.type] ?? 1
-      return Math.max(0, Math.min(depth, INDENT_CLASSES.length - 1))
-    },
-
     indentClass (log) {
-      return INDENT_CLASSES[this.depth(log)]
+      return INDENT_CLASSES[log.depth]
     },
 
     iconName (log) {
