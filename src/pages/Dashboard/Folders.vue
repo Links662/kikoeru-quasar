@@ -190,74 +190,6 @@
         </q-list>
       </q-card>
 
-      <q-card class="q-mb-md">
-        <q-toolbar>
-          <q-toolbar-title>目录扫描设置</q-toolbar-title>
-        </q-toolbar>
-
-        <q-list>
-          <q-item>
-            <q-item-section>
-              <q-item-label>扫描时跳过清理失效作品</q-item-label>
-              <q-item-label caption>是否跳过清理已不存在的作品（不推荐，默认不跳过）</q-item-label>
-            </q-item-section>
-
-            <q-item-section side>
-              <q-checkbox
-                v-model="config.skipCleanup"
-                dense
-                color="app-accent"
-                aria-label="扫描时跳过清理失效作品"
-              />
-            </q-item-section>
-          </q-item>
-
-          <q-item>
-            <q-item-section>
-              <q-item-label>封面升级间隔（天）</q-item-label>
-              <q-item-label caption>
-                本地由大图生成的缩略图，隔多少天尝试换成 DLsite 原图；0 表示每次扫描都试。默认 7
-              </q-item-label>
-            </q-item-section>
-
-            <q-item-section side>
-              <q-input
-                v-model.number="config.coverUpgradeIntervalDays"
-                aria-label="封面升级间隔"
-                type="number"
-                input-class="text-right"
-                class="admin-field"
-              />
-            </q-item-section>
-          </q-item>
-
-          <q-item>
-            <q-item-section>
-              <q-item-label>参与升级的缩略图</q-item-label>
-              <q-item-label caption>
-                sam 是原图的等比缩略图（本地生成会丢掉原图上下部分，降级最明显）；
-                240x240 与 DLsite 的差异只是多一次压缩
-              </q-item-label>
-            </q-item-section>
-
-            <q-item-section side>
-              <q-select
-                v-model="config.coverUpgradeTypes"
-                aria-label="参与升级的缩略图"
-                :options="coverUpgradeOptions"
-                multiple
-                use-chips
-                dense
-                options-dense
-                behavior="menu"
-                dropdown-icon="keyboard_arrow_down"
-                class="admin-field"
-              />
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </q-card>
-
       <div class="q-ma-lg row justify-end">
         <q-btn unelevated :loading="loading" label="保存" type="submit" color="primary" />
       </div>
@@ -265,10 +197,12 @@
   </q-page>
 
   <q-dialog v-model="folderDialog" :persistent="savingFolder">
-    <q-card style="width: 520px; max-width: 90vw">
+    <q-card class="admin-form-dialog">
       <q-form ref="folderForm" @submit="onSubmitRootFolder">
-        <q-toolbar>
-          <q-toolbar-title>{{ folderDialogTitle }}</q-toolbar-title>
+        <q-card-section class="row items-center no-wrap q-px-md q-pt-md q-pb-none">
+          <div class="col">
+            <div class="text-h6">{{ folderDialogTitle }}</div>
+          </div>
           <q-btn
             flat
             round
@@ -278,9 +212,9 @@
             :disable="savingFolder"
             @click="closeFolderDialog"
           />
-        </q-toolbar>
+        </q-card-section>
 
-        <q-card-section class="q-pt-none">
+        <q-card-section class="q-px-md q-pt-sm q-pb-none">
           <q-input
             v-model.trim="rootFolder.name"
             outlined
@@ -322,19 +256,21 @@
           </div>
         </q-card-section>
 
-        <q-card-actions align="right">
+        <q-card-actions align="right" class="q-px-md q-pt-sm q-pb-sm">
           <q-btn
             flat
+            no-caps
             label="取消"
-            color="primary"
+            color="app-accent"
             :disable="savingFolder"
             @click="closeFolderDialog"
           />
           <q-btn
-            unelevated
+            flat
+            no-caps
             type="submit"
             :label="folderDialogSubmitLabel"
-            color="primary"
+            color="app-accent"
             :loading="savingFolder"
           />
         </q-card-actions>
@@ -408,8 +344,6 @@ export default {
       editingFolderOriginalName: '',
       savingFolder: false,
       deletingFolder: '',
-      // 封面升级只针对这两张缩略图（main 是原图，没有升级一说）
-      coverUpgradeOptions: ['sam', '240x240'],
       loading: false
     }
   },
@@ -565,6 +499,7 @@ export default {
       if (this.savingFolder) return
 
       const folder = {
+        id: this.rootFolder.id,
         name: this.rootFolder.name.trim(),
         path: this.rootFolder.path.trim(),
         maxRecursionDepth: Number(this.rootFolder.maxRecursionDepth)

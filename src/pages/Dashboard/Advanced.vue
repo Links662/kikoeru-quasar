@@ -56,6 +56,21 @@
             />
           </q-item-section>
         </q-item>
+
+        <q-item>
+          <q-item-section>
+            <q-item-label>标签显示语言</q-item-label>
+            <q-item-label caption>全站生效，用户刷新页面后使用新的标签名称</q-item-label>
+          </q-item-section>
+
+          <q-item-section side>
+            <div class="q-gutter-sm">
+              <q-radio dense v-model="config.tagLanguage" val="zh-cn" label="简" />
+              <q-radio dense v-model="config.tagLanguage" val="zh-tw" label="繁" />
+              <q-radio dense v-model="config.tagLanguage" val="ja-jp" label="日" />
+            </div>
+          </q-item-section>
+        </q-item>
       </q-list>
     </q-card>
 
@@ -93,147 +108,6 @@
               <q-radio dense v-model="forwardSeekTime" val="10" label="10 秒" />
               <q-radio dense v-model="forwardSeekTime" val="30" label="30 秒" />
             </div>
-          </q-item-section>
-        </q-item>
-      </q-list>
-    </q-card>
-
-    <q-card class="q-ma-md">
-      <q-toolbar>
-        <q-toolbar-title>爬虫相关设置</q-toolbar-title>
-      </q-toolbar>
-
-      <q-list>
-        <q-item>
-          <q-item-section>
-            <q-item-label>标签语言</q-item-label>
-            <q-item-label caption>从 DLSite 爬取的标签元数据的语言</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <div class="q-gutter-sm">
-              <q-radio dense v-model="config.tagLanguage" val="zh-CN" label="简" />
-              <q-radio dense v-model="config.tagLanguage" val="zh-TW" label="繁" />
-              <q-radio dense v-model="config.tagLanguage" val="ja-JP" label="日" />
-            </div>
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>DLsite 超时时间</q-item-label>
-            <q-item-label caption>默认 10000 毫秒</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.dlsiteTimeout"
-              aria-label="DLsite 超时时间"
-              type="number"
-              input-class="text-right"
-              class="admin-field"
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>HVDB 超时时间</q-item-label>
-            <q-item-label caption>默认 10000 毫秒</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.hvdbTimeout"
-              aria-label="HVDB 超时时间"
-              type="number"
-              input-class="text-right"
-              class="admin-field"
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>重新请求间隔时间</q-item-label>
-            <q-item-label caption>默认 2000 毫秒</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.retryDelay"
-              aria-label="重新请求间隔时间"
-              type="number"
-              input-class="text-right"
-              class="admin-field"
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>请求最大尝试次数</q-item-label>
-            <q-item-label caption>默认 5</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.retry"
-              aria-label="请求最大尝试次数"
-              type="number"
-              input-class="text-right"
-              class="admin-field"
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>爬虫并行任务数量</q-item-label>
-            <q-item-label caption>默认 16</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.maxParallelism"
-              aria-label="爬虫并行任务数量"
-              type="number"
-              input-class="text-right"
-              class="admin-field"
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>HTTP 代理服务主机 IP</q-item-label>
-            <q-item-label caption>此项为空时默认为本机</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model="config.httpProxyHost"
-              aria-label="HTTP 代理服务主机 IP"
-              input-class="text-right"
-              class="admin-field"
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>HTTP 代理服务端口号 </q-item-label>
-            <q-item-label caption>此项为 0 时默认不使用代理</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.httpProxyPort"
-              aria-label="HTTP 代理服务端口号"
-              type="number"
-              input-class="text-right"
-              class="admin-field"
-            />
           </q-item-section>
         </q-item>
       </q-list>
