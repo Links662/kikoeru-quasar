@@ -138,10 +138,6 @@
           </q-td>
         </template>
       </q-table>
-
-      <div class="text-caption app-text-secondary q-mt-sm">
-        定时任务与手动任务共用同一个扫描进程。到点时若已有任务运行，本次触发会跳过，不会排队。
-      </div>
     </div>
 
     <q-dialog v-model="automationDialog" :persistent="savingAutomation">
@@ -252,9 +248,7 @@ import NotifyMixin from '../../mixins/Notification.js'
 const ACTION_OPTIONS = [
   { label: '扫描本地存储位置', value: 'scan' },
   { label: '刷新作品信息', value: 'update' },
-  { label: '扫描标签列表', value: 'tags' },
-  { label: '扫描字幕', value: 'subtitles' },
-  { label: '修复封面', value: 'covers' }
+  { label: '扫描标签列表', value: 'tags' }
 ]
 
 const ACTION_LABELS = Object.fromEntries(
@@ -262,9 +256,14 @@ const ACTION_LABELS = Object.fromEntries(
 )
 
 const TRIGGER_STATUS_LABELS = {
+  queued: '已排队',
+  skipped_duplicate: '队列已有同类任务，已跳过',
+  skipped_stopping: '正在停止，已跳过',
   started: '已启动',
-  skipped_busy: '任务忙，已跳过',
-  error: '启动失败'
+  finished: '已完成',
+  failed: '执行失败',
+  error: '启动失败',
+  terminated: '已终止'
 }
 
 export default {
@@ -395,7 +394,10 @@ export default {
     },
 
     triggerStatusClass (status) {
-      return status === 'error' ? 'text-app-danger' : 'app-text-secondary'
+      if (status === 'finished') return 'text-positive'
+      return status === 'failed' || status === 'error' || status === 'terminated'
+        ? 'text-app-danger'
+        : 'app-text-secondary'
     },
 
     clearCronError () {

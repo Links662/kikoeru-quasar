@@ -2,6 +2,7 @@ import axios from 'axios'
 import Lyric from 'lrc-file-parser'
 import { LocalStorage, SessionStorage } from 'quasar'
 import { buildCoverUrl, buildMediaUrl } from '../utils/mediaUrl'
+import { getRequestErrorMessage } from '../utils/localizedMessage'
 
 // 播放进度写库间隔（秒）
 const HISTORY_UPDATE_INTERVAL = 30
@@ -577,7 +578,13 @@ export default class AudioEngine {
               // 歌词文件回来时音频可能已经暂停了，这时只装歌词、别把歌词时钟也跑起来
               this.playLrc(this.state.elementPlaying === true)
             })
-            .catch(() => {})
+            .catch((error) => {
+              if (this.lrcRequest !== request) return
+
+              this.commit('SET_LYRIC_AVAILABLE', false)
+              if (error.response && error.response.status === 401) return
+              this.showError(getRequestErrorMessage(error, '歌词加载失败，请检查网络连接'))
+            })
         } else {
           // 无歌词文件
           this.commit('SET_LYRIC_AVAILABLE', false)
@@ -643,8 +650,10 @@ export default class AudioEngine {
       total_time: totalTime
     }
 
-    // 历史写入失败不应影响播放，也不要让未处理的 rejection 刷屏
-    axios.put('/api/history', payload).catch(() => {})
+    // 历史写入失败不应影响播放，但要留下可排查的日志。
+    axios.put('/api/history', payload).catch((error) => {
+      console.warn('保存播放历史失败:', error)
+    })
   }
 
   resumePlayHistory () {
@@ -686,7 +695,9 @@ export default class AudioEngine {
           this.notify.success(`继续从${formatSeconds(continueTime)}开始播放`)
         }
       })
-      .catch(() => {})
+      .catch((error) => {
+        console.warn('恢复播放进度失败:', error)
+      })
   }
 
   // ------------------------------------------------------------------

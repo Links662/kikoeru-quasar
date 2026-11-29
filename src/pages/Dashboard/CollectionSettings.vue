@@ -8,14 +8,14 @@
       <q-list>
         <q-item>
           <q-item-section>
-            <q-item-label>每次刷新作品数量</q-item-label>
-            <q-item-label caption>每次点击最多选择多少条待刷新作品</q-item-label>
+            <q-item-label>每次扫描作品数量</q-item-label>
+            <q-item-label caption>每次点击最多选择多少条待扫描作品</q-item-label>
           </q-item-section>
 
           <q-item-section side>
             <q-input
-              v-model.number="config.metadataRefreshBatchSize"
-              aria-label="每次刷新作品数量"
+              v-model.number="config.metadataScanBatchSize"
+              aria-label="每次扫描作品数量"
               type="number"
               input-class="text-right"
               class="admin-field"
@@ -25,14 +25,14 @@
 
         <q-item>
           <q-item-section>
-            <q-item-label>刷新多少天前的作品</q-item-label>
+            <q-item-label>扫描多少天前的作品</q-item-label>
             <q-item-label caption>只选择指定天数以前更新过的数据，0 表示不限</q-item-label>
           </q-item-section>
 
           <q-item-section side>
             <q-input
-              v-model.number="config.metadataRefreshStaleDays"
-              aria-label="刷新多少天前的作品"
+              v-model.number="config.metadataScanStaleDays"
+              aria-label="扫描多少天前的作品"
               type="number"
               input-class="text-right"
               class="admin-field"
@@ -188,7 +188,7 @@
           <q-item-section>
             <q-item-label>封面升级间隔（天）</q-item-label>
             <q-item-label caption>
-              本地由大图生成的缩略图，隔多少天尝试换成 DLsite 原图；0 表示每次扫描都试。默认 7
+              本地由大图生成的缩略图，隔多少天尝试换成 DLsite 原图；0 表示每次维护封面都试。默认 7
             </q-item-label>
           </q-item-section>
 

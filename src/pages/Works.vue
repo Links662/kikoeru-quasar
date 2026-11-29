@@ -305,6 +305,7 @@ import {
   removeWorkCondition,
   setWorkKeywordResult
 } from '../utils/workQuery'
+import { ignoreNavigationFailure } from '../utils/navigation'
 
 const SORT_OPTIONS = [
   {
@@ -651,10 +652,10 @@ export default {
         return
       }
 
-      this.$router.replace({
+      ignoreNavigationFailure(this.$router.replace({
         path: '/works',
         query: result.query
-      }).catch(() => {})
+      }))
     },
 
     // 快捷键（/ 或 Ctrl/Cmd+K）跳过来时聚焦搜索框。
@@ -675,7 +676,7 @@ export default {
 
       const query = { ...this.$route.query }
       delete query.focusSearch
-      this.$router.replace({ path: this.$route.path, query }).catch(() => {})
+      ignoreNavigationFailure(this.$router.replace({ path: this.$route.path, query }))
     },
 
     // 手机端「在列表顶部下拉」把搜索框拉出来（类似 iOS 的搜索栏）
@@ -750,25 +751,25 @@ export default {
     },
 
     clearFilters () {
-            this.filters = { ...DEFAULT_FILTERS }
-      this.$router.push({
+      this.filters = { ...DEFAULT_FILTERS }
+      ignoreNavigationFailure(this.$router.push({
         path: '/works',
         query: clearWorkConditions(this.$route.query)
-            }).catch(() => {})
+      }))
     },
 
     removeCondition (condition) {
-      this.$router.push({
+      ignoreNavigationFailure(this.$router.push({
         path: '/works',
         query: removeWorkCondition(this.$route.query, condition.type, condition.id)
-      }).catch(() => {})
+      }))
     },
 
     clearConditions () {
-            this.$router.push({
+      ignoreNavigationFailure(this.$router.push({
         path: '/works',
         query: clearWorkConditions(this.$route.query)
-            }).catch(() => {})
+      }))
     },
 
     requestWorksQueue() {
@@ -833,8 +834,8 @@ export default {
             return
           }
 
-          // 路由器会把 /work/:id 转成详情面板，这里吞掉导航被取消时的 rejection。
-          this.$router.push(`/work/${works[0].id}`).catch(() => {})
+          // 路由守卫会把 /work/:id 转成详情面板；只忽略被取消的导航。
+          ignoreNavigationFailure(this.$router.push(`/work/${works[0].id}`))
         })
         .catch((error) => {
           this.handleRequestError(error)

@@ -202,6 +202,7 @@
 <script>
 import { mapState, mapGetters, mapMutations } from 'vuex'
 import { buildCoverUrl } from '../utils/mediaUrl'
+import { ignoreNavigationFailure } from '../utils/navigation'
 
 // 当前播放列表每页固定显示的行数
 const QUEUE_PAGE_SIZE = 4
@@ -680,8 +681,7 @@ export default {
         : null
 
       if (workid !== null && this.$store.state.WorkPanel.workId !== workid) {
-        // 被守卫取消的导航会 reject，这里吞掉它
-        this.$router.push(this.workDetailUrl).catch(() => {})
+        ignoreNavigationFailure(this.$router.push(this.workDetailUrl))
       }
       if (this.$q.screen.lt.sm) {
         this.toggleHide()

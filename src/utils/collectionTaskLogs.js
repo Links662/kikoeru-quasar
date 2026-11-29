@@ -1,59 +1,72 @@
-const EXCEPTION_RESULTS = new Set(['failed', 'blocked', 'delisted'])
+const dedupeLogs = logs => Array.from(
+  new Map(
+    logs
+      .filter(Boolean)
+      .map(log => [log.id, log])
+  ).values()
+).sort((left, right) => left.id - right.id)
 
-const toTimestamp = value => {
-  if (!value) return Date.now()
-  const timestamp = new Date(value).getTime()
-  return Number.isNaN(timestamp) ? Date.now() : timestamp
+const taskLogs = tasks => (
+  (Array.isArray(tasks) ? tasks : [])
+    .flatMap(task => Array.isArray(task.logs) ? task.logs : [])
+)
+
+export const buildGlobalLogTimeline = scan => {
+  if (!scan) return []
+  return dedupeLogs(scan.mainLogs)
 }
 
-export const buildLogTimeline = scan => {
-  const logsById = new Map()
-  const resultLogs = scan.results.map(result => result.log)
+export const buildWorkLogGroups = scan => {
+  if (!scan) return []
 
-  scan.mainLogs.concat(resultLogs).forEach((log) => {
-    logsById.set(log.id, log)
-  })
-
-  const logs = Array.from(logsById.values()).sort(
-    (left, right) => left.id - right.id
-  )
-
-  if (scan.message) {
-    logs.push({
-      id: Number.MAX_SAFE_INTEGER,
-      timestamp: toTimestamp(scan.finishedAt),
-      level: scan.messageLevel || 'info',
-      type: 'summary',
-      depth: 0,
-      message: scan.message
-    })
-  }
-
-  return logs
-}
-
-export const buildExceptionItems = ({ failedTasks, results }) => {
-  const items = failedTasks.map(task => ({
-    workId: task.workId,
-    result: 'failed',
-    logs: task.logs || []
-  }))
-  const seen = new Set(items.map(item => item.workId))
-
-  for (const result of results) {
-    if (!EXCEPTION_RESULTS.has(result.result) || seen.has(result.workId)) {
-      continue
+  const groups = new Map()
+  const ensureGroup = workId => {
+    const id = Number(workId)
+    if (!groups.has(id)) {
+      groups.set(id, {
+        workId: id,
+        status: 'processing',
+        count: null,
+        logs: []
+      })
     }
-
-    seen.add(result.workId)
-    items.push({
-      workId: result.workId,
-      result: result.result,
-      logs: [result.log]
-    })
+    return groups.get(id)
   }
 
-  return items
+  for (const task of scan.tasks) {
+    const group = ensureGroup(task.workId)
+    group.logs.push(...taskLogs([task]))
+  }
+
+  for (const task of scan.failedTasks) {
+    const group = ensureGroup(task.workId)
+    group.status = 'failed'
+    group.logs.push(...taskLogs([task]))
+  }
+
+  for (const task of scan.completedTasks) {
+    const group = ensureGroup(task.workId)
+    group.status = task.result || 'completed'
+    group.logs.push(...taskLogs([task]))
+  }
+
+  for (const result of scan.results) {
+    const group = ensureGroup(result.workId)
+    group.status = result.result
+    group.count = result.count
+    if (result.log) group.logs.push(result.log)
+  }
+
+  return Array.from(groups.values())
+    .map(group => ({
+      ...group,
+      logs: dedupeLogs(group.logs)
+    }))
+    .sort((left, right) => {
+      const leftActive = left.status === 'processing' ? 0 : 1
+      const rightActive = right.status === 'processing' ? 0 : 1
+      return leftActive - rightActive || left.workId - right.workId
+    })
 }
 
 export const getLastLogMessage = (logs = [], fallback = '等待日志...') => (

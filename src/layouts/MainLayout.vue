@@ -164,6 +164,7 @@ import NotifyMixin from '../mixins/Notification.js'
 import { audioEngine } from '../services/AudioEngine'
 import { endSession } from '../services/session'
 import { setThemeMode } from '../services/theme'
+import { ignoreNavigationFailure } from '../utils/navigation'
 import { mapGetters, mapMutations, mapState } from 'vuex'
 
 export default {
@@ -505,7 +506,7 @@ export default {
       const query = this.$route.name === 'works'
         ? { ...this.$route.query, focusSearch: '1' }
         : { focusSearch: '1' }
-      this.$router.push({ path: '/works', query }).catch(() => {})
+      ignoreNavigationFailure(this.$router.push({ path: '/works', query }))
     },
 
     initUser () {

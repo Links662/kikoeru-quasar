@@ -8,7 +8,10 @@
       <div class="log-time text-caption text-mono">
         {{ formatTime(log) }}
       </div>
-      <div class="col row no-wrap items-start" :class="indentClass(log)">
+      <div
+        class="col row no-wrap items-start"
+        :class="indentClass(log)"
+      >
         <div class="q-pr-sm">
           <q-icon
             :name="iconName(log)"
@@ -25,12 +28,7 @@
 </template>
 
 <script>
-const INDENT_CLASSES = [
-  'q-pl-none',
-  'q-pl-sm',
-  'q-pl-md',
-  'q-pl-lg'
-]
+const SECTION_TYPES = new Set(['section', 'summary'])
 
 export default {
   name: 'ScannerLogList',
@@ -55,7 +53,7 @@ export default {
     },
 
     indentClass (log) {
-      return INDENT_CLASSES[log.depth]
+      return SECTION_TYPES.has(log.type) ? 'q-pl-none' : 'q-pl-sm'
     },
 
     iconName (log) {
@@ -64,10 +62,9 @@ export default {
       if (log.level === 'success') return 'check_circle_outline'
 
       return {
-        phase: 'segment',
+        section: 'segment',
         summary: 'flag',
-        item: 'chevron_right',
-        detail: 'subdirectory_arrow_right'
+        entry: 'chevron_right'
       }[log.type] || 'circle'
     },
 
@@ -77,7 +74,7 @@ export default {
       }
       if (log.level === 'warn') return 'text-warning'
       if (log.level === 'success') return 'text-positive'
-      if (log.type === 'phase' || log.type === 'summary') {
+      if (SECTION_TYPES.has(log.type)) {
         return this.dark ? 'text-white' : ''
       }
       return this.dark ? 'text-grey-4' : 'app-text-secondary'
@@ -86,7 +83,7 @@ export default {
     messageClass (log) {
       const classes = []
 
-      if (log.type === 'phase' || log.type === 'summary') {
+      if (SECTION_TYPES.has(log.type)) {
         classes.push('text-subtitle2', 'text-weight-bold')
       } else {
         classes.push('text-body2')
@@ -98,9 +95,7 @@ export default {
         classes.push('text-warning')
       } else if (log.level === 'success') {
         classes.push('text-positive')
-      } else if (log.type === 'detail') {
-        classes.push(this.dark ? 'text-grey-4' : 'app-text-secondary')
-      } else if ((log.type === 'phase' || log.type === 'summary') && this.dark) {
+      } else if (SECTION_TYPES.has(log.type) && this.dark) {
         classes.push('text-white')
       }
 
@@ -126,4 +121,5 @@ export default {
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
+
 </style>
