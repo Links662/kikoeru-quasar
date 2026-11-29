@@ -86,7 +86,7 @@
         <q-td :props="props">
           <span
             class="text-weight-medium"
-            :class="isEnabled(props.row) ? 'app-text-secondary' : 'text-app-danger'"
+            :class="isEnabled(props.row) ? 'text-positive' : 'text-app-danger'"
           >
             {{ isEnabled(props.row) ? '已启用' : '已禁用' }}
           </span>
@@ -166,6 +166,7 @@
               validateUniqueName,
             ]"
             lazy-rules
+            hide-bottom-space
             class="q-mb-sm"
           />
 

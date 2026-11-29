@@ -7,14 +7,14 @@ export const COLLECTION_SCAN_EVENTS = Object.freeze({
 export const COLLECTION_TASKS = Object.freeze([
   {
     kind: 'scan',
-    title: '扫描本地库',
+    title: '扫描本地作品',
     icon: 'library_add',
     socketEvent: 'PERFORM_SCAN',
     primary: true
   },
   {
     kind: 'update',
-    title: '刷新在线信息',
+    title: '刷新作品信息',
     icon: 'cloud_sync',
     socketEvent: 'PERFORM_UPDATE',
     primary: false

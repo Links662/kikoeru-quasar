@@ -223,6 +223,7 @@
             label="名称"
             :rules="[validateFolderName]"
             lazy-rules
+            hide-bottom-space
             class="q-mb-sm"
           />
 
@@ -234,6 +235,7 @@
             label="目录路径"
             :rules="[validateFolderPath]"
             lazy-rules
+            hide-bottom-space
             class="q-mb-sm"
           />
 
@@ -248,6 +250,7 @@
             label="最大递归扫描深度"
             :rules="[validateRecursionDepth]"
             lazy-rules
+            hide-bottom-space
           />
 
           <div class="text-caption app-text-secondary q-mt-sm">
