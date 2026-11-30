@@ -292,7 +292,7 @@ export default {
           align: 'left',
           field: 'name',
           sortable: true,
-          headerStyle: 'width: 37%'
+          headerStyle: 'width: 20%'
         },
         {
           name: 'group',
@@ -301,7 +301,7 @@ export default {
           align: 'left',
           field: 'group',
           sortable: true,
-          headerStyle: 'width: 23%'
+          headerStyle: 'width: 12%'
         },
         {
           name: 'status',
@@ -318,7 +318,7 @@ export default {
           align: 'center',
           field: 'actions',
           sortable: false,
-          headerStyle: 'width: 21%'
+          headerStyle: 'width: 49%'
         }
       ],
       groupOptions: USER_GROUPS,
