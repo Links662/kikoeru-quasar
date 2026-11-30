@@ -34,12 +34,27 @@
               </q-item-label>
             </q-item-section>
             <q-item-section side class="self-center">
-              <q-badge
-                class="task-status-badge"
-                color="app-accent"
-                text-color="app-accent-contrast"
-                :label="statusLabel(activeTask.status)"
-              />
+              <div class="row no-wrap items-center q-gutter-x-sm">
+                <q-badge
+                  class="task-status-badge"
+                  color="app-accent"
+                  text-color="app-accent-contrast"
+                  :label="statusLabel(activeTask.status)"
+                />
+                <q-btn
+                  v-if="canStop"
+                  round
+                  flat
+                  dense
+                  color="app-danger"
+                  icon="stop_circle"
+                  :aria-label="stopActionLabel"
+                  :disable="!socketConnected"
+                  @click="$emit('request-stop')"
+                >
+                  <q-tooltip>{{ stopActionLabel }}</q-tooltip>
+                </q-btn>
+              </div>
             </q-item-section>
           </q-item>
         </template>
@@ -155,8 +170,14 @@ export default {
     upcomingAutomations: {
       type: Array,
       default: () => []
+    },
+    socketConnected: {
+      type: Boolean,
+      default: false
     }
   },
+
+  emits: ['request-stop'],
 
   computed: {
     activeTask () {
@@ -168,6 +189,19 @@ export default {
     waitingTasks () {
       return this.queue
     },
+
+    canStop () {
+      return Boolean(
+        this.activeTask &&
+        this.activeTask.status === COLLECTION_TASK_STATUS.running
+      )
+    },
+
+    stopActionLabel () {
+      return this.socketConnected
+        ? '终止当前任务'
+        : 'Socket 未连接，暂时无法终止任务'
+    }
   },
 
   methods: {

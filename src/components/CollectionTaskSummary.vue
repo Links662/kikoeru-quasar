@@ -67,19 +67,6 @@
         </div>
       </q-item-section>
 
-      <q-item-section side class="self-center">
-        <q-btn
-          outline
-          dense
-          no-caps
-          color="app-danger"
-          icon="stop_circle"
-          label="终止"
-          aria-label="终止当前任务"
-          :disable="!canStop || !scan.socketConnected"
-          @click="$emit('request-stop')"
-        />
-      </q-item-section>
     </q-item>
 
     <q-linear-progress
@@ -107,8 +94,6 @@ export default {
     }
   },
 
-  emits: ['request-stop'],
-
   computed: {
     scannerStatus () {
       return COLLECTION_TASK_STATUS
@@ -130,10 +115,6 @@ export default {
           this.task.status === COLLECTION_TASK_STATUS.stopping
         )
       )
-    },
-
-    canStop () {
-      return this.taskStatus === COLLECTION_TASK_STATUS.running
     },
 
     currentTaskDefinition () {

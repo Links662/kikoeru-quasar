@@ -272,10 +272,6 @@ export default {
   padding-bottom: 0.75rem;
 }
 
-.summary-stages {
-  background: rgba(127, 127, 127, 0.05);
-}
-
 .summary-stage-row {
   display: flex;
   align-items: center;
