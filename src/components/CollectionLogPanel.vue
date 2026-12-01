@@ -53,17 +53,17 @@
 
       <q-separator />
 
-      <q-scroll-area class="log-scroll bg-dark text-white q-pa-md">
-        <ScannerLogList
+      <div class="app-log-viewport bg-dark">
+        <q-scroll-area
           v-if="filteredLogs.length > 0"
-          :logs="filteredLogs"
-          dark
-        />
-        <div v-else class="log-empty">
-          <q-icon name="subject" size="2em" class="q-mb-sm" />
-          <div>{{ emptyMessage }}</div>
-        </div>
-      </q-scroll-area>
+          class="full-height text-white"
+        >
+          <div class="q-pa-md">
+            <ScannerLogList :logs="filteredLogs" dark />
+          </div>
+        </q-scroll-area>
+        <LogEmptyState v-else :message="emptyMessage" />
+      </div>
     </template>
 
     <ScannerLogHistoryPanel v-else />
@@ -74,6 +74,7 @@
 import ScannerLogList from './ScannerLogList.vue'
 import ScannerLogHistoryPanel from './ScannerLogHistoryPanel.vue'
 import LogLevelToggle from './LogLevelToggle.vue'
+import LogEmptyState from './LogEmptyState.vue'
 import { COLLECTION_STAGE_LABELS } from '../utils/collectionTasks'
 
 const collectTaskLogs = tasks => (
@@ -111,7 +112,8 @@ export default {
   components: {
     ScannerLogList,
     ScannerLogHistoryPanel,
-    LogLevelToggle
+    LogLevelToggle,
+    LogEmptyState
   },
 
   props: {
@@ -168,17 +170,4 @@ export default {
   height: 100%;
 }
 
-.log-scroll {
-  height: 288px;
-}
-
-.log-empty {
-  display: flex;
-  min-height: 240px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.65);
-  text-align: center;
-}
 </style>
