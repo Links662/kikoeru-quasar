@@ -1,21 +1,19 @@
 <template>
   <q-card class="collection-log-panel">
-    <q-card-section class="q-px-md q-py-sm">
-      <div class="row items-center">
-        <div class="col text-h6 text-weight-regular">
-          {{ isHistoryView ? '历史日志' : '运行日志' }}
-        </div>
-        <q-btn
-          flat
-          dense
-          no-caps
-          :icon="isHistoryView ? 'subject' : 'history'"
-          :label="isHistoryView ? '当前日志' : '历史日志'"
-          color="primary"
-          @click="toggleView"
-        />
-      </div>
-    </q-card-section>
+    <q-tabs
+      v-model="viewMode"
+      align="left"
+      dense
+      no-caps
+      inline-label
+      active-color="app-accent"
+      indicator-color="app-accent"
+      class="q-px-md"
+      aria-label="日志视图"
+    >
+      <q-tab name="current" icon="subject" label="运行日志" />
+      <q-tab name="history" icon="history" label="历史日志" />
+    </q-tabs>
 
     <q-separator />
 
@@ -160,10 +158,6 @@ export default {
   methods: {
     stageLabel (stage) {
       return COLLECTION_STAGE_LABELS[stage] || stage
-    },
-
-    toggleView () {
-      this.viewMode = this.isHistoryView ? 'current' : 'history'
     }
   }
 }
