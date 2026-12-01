@@ -187,6 +187,43 @@
               </div>
             </q-item-section>
           </q-item>
+
+          <q-separator />
+
+          <q-item class="other-directory-item column items-stretch">
+            <q-item-section>
+              <div class="row no-wrap items-center">
+                <q-icon color="amber" name="description" size="20px" class="q-mr-sm" />
+                <q-item-label class="text-subtitle1 text-weight-medium">日志目录</q-item-label>
+              </div>
+            </q-item-section>
+            <q-item-section>
+              <div class="text-body2 app-text-secondary">
+                用于保存扫描运行日志；勾选默认时使用程序所在位置下的 logs 目录。修改后仅影响后续扫描。
+              </div>
+            </q-item-section>
+            <q-item-section>
+              <div class="row no-wrap items-center">
+                <q-input
+                  v-model.trim="config.logFolderDir"
+                  outlined
+                  dense
+                  required
+                  aria-label="日志目录路径"
+                  :disable="config.logUseDefaultPath"
+                  class="col storage-folder-input"
+                />
+                <q-checkbox
+                  v-model="config.logUseDefaultPath"
+                  dense
+                  label="默认"
+                  color="app-accent"
+                  aria-label="日志目录使用默认路径"
+                  class="q-ml-md"
+                />
+              </div>
+            </q-item-section>
+          </q-item>
         </q-list>
       </q-card>
 
@@ -384,14 +421,18 @@ export default {
       this.tableLoading = true
       try {
         const response = await this.$axios.get('/api/config/admin')
-        const legacyMaxRecursionDepth = Number(response.data.config.scannerMaxRecursionDepth)
+        const incomingConfig = response.data.config || {}
+        const legacyMaxRecursionDepth = Number(incomingConfig.scannerMaxRecursionDepth)
         const fallbackDepth = Number.isInteger(legacyMaxRecursionDepth) && legacyMaxRecursionDepth >= 1
           ? legacyMaxRecursionDepth
           : 2
+        const logUseDefaultPath = incomingConfig.logUseDefaultPath !== false
         this.config = {
-          ...response.data.config,
-          rootFolders: Array.isArray(response.data.config.rootFolders)
-            ? response.data.config.rootFolders.map(folder => {
+          ...incomingConfig,
+          logUseDefaultPath,
+          logFolderDir: incomingConfig.logFolderDir || '',
+          rootFolders: Array.isArray(incomingConfig.rootFolders)
+            ? incomingConfig.rootFolders.map(folder => {
                 const maxRecursionDepth = Number(folder.maxRecursionDepth)
                 return {
                   ...folder,
