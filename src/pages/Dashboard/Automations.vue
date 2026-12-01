@@ -55,9 +55,6 @@
         <template v-slot:body-cell-type="props">
           <q-td :props="props">
             <span>{{ actionLabel(props.row.type) }}</span>
-            <div v-if="isNarrowScreen" class="text-caption app-text-secondary text-mono">
-              {{ props.row.cronExpression }}
-            </div>
           </q-td>
         </template>
 
