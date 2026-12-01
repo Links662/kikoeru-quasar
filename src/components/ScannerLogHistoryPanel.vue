@@ -36,31 +36,35 @@
 
     <q-separator />
 
-    <q-scroll-area class="history-log-scroll bg-grey-10 text-grey-2">
-      <div v-if="visibleLines.length > 0" class="q-pa-md">
-        <div
-          v-for="(line, index) in visibleLines"
-          :key="index"
-          class="scan-log-line text-mono text-body2"
-          :class="lineClass(line)"
-        >
-          {{ line }}
+    <div class="app-log-viewport">
+      <q-scroll-area
+        v-if="visibleLines.length > 0"
+        class="full-height bg-grey-10 text-grey-2"
+      >
+        <div class="q-pa-md">
+          <div
+            v-for="(line, index) in visibleLines"
+            :key="index"
+            class="scan-log-line text-mono text-body2"
+            :class="lineClass(line)"
+          >
+            {{ line }}
+          </div>
         </div>
-      </div>
-      <div v-else class="column flex-center q-pa-xl text-center text-grey-5">
-        <q-icon name="subject" size="2em" class="q-mb-sm" />
-        <div v-if="loadingList || loadingLog">正在加载日志</div>
-        <div v-else-if="!selectedFilename">暂无扫描日志</div>
-        <div v-else-if="!logText">日志文件暂无内容</div>
-        <div v-else>没有符合筛选条件的日志</div>
-      </div>
-    </q-scroll-area>
+      </q-scroll-area>
+      <LogEmptyState
+        v-else
+        class="bg-grey-10"
+        :message="emptyMessage"
+      />
+    </div>
   </div>
 </template>
 
 <script>
 import NotifyMixin from '../mixins/Notification.js'
 import LogLevelToggle from './LogLevelToggle.vue'
+import LogEmptyState from './LogEmptyState.vue'
 import { getCollectionTaskTitle } from '../utils/collectionTasks'
 
 export default {
@@ -69,7 +73,8 @@ export default {
   mixins: [NotifyMixin],
 
   components: {
-    LogLevelToggle
+    LogLevelToggle,
+    LogEmptyState
   },
 
   data () {
@@ -94,6 +99,13 @@ export default {
           if (this.levelFilter === 'all') return true
           return line.includes(`[${this.levelFilter.toUpperCase()}]`)
         })
+    },
+
+    emptyMessage () {
+      if (this.loadingList || this.loadingLog) return '正在加载日志'
+      if (!this.selectedFilename) return '暂无扫描日志'
+      if (!this.logText) return '日志文件暂无内容'
+      return '没有符合筛选条件的日志'
     }
   },
 
@@ -211,10 +223,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.history-log-scroll {
-  height: 288px;
-}
-
 .scan-log-line {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

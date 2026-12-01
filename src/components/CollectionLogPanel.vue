@@ -1,21 +1,19 @@
 <template>
   <q-card class="collection-log-panel">
-    <q-card-section class="q-px-md q-py-sm">
-      <div class="row items-center">
-        <div class="col text-h6 text-weight-regular">
-          {{ isHistoryView ? '历史日志' : '运行日志' }}
-        </div>
-        <q-btn
-          flat
-          dense
-          no-caps
-          :icon="isHistoryView ? 'subject' : 'history'"
-          :label="isHistoryView ? '当前日志' : '历史日志'"
-          color="primary"
-          @click="toggleView"
-        />
-      </div>
-    </q-card-section>
+    <q-tabs
+      v-model="viewMode"
+      align="left"
+      dense
+      no-caps
+      inline-label
+      active-color="app-accent"
+      indicator-color="app-accent"
+      class="q-px-md"
+      aria-label="日志视图"
+    >
+      <q-tab name="current" icon="subject" label="运行日志" />
+      <q-tab name="history" icon="history" label="历史日志" />
+    </q-tabs>
 
     <q-separator />
 
@@ -33,17 +31,12 @@
             {{ stageLabel(stage.stage) }}
           </span>
           <div class="row items-center justify-end q-gutter-xs">
-            <q-badge outline color="positive" :label="`成功 ${stage.succeeded}`" />
-            <q-badge outline color="grey-7" :label="`跳过 ${stage.skipped}`" />
             <q-badge
+              v-for="count in summaryCounts(stage)"
+              :key="count.key"
               outline
-              :color="stage.failed ? 'negative' : 'grey-7'"
-              :label="`失败 ${stage.failed}`"
-            />
-            <q-badge
-              outline
-              :color="stage.pending ? 'warning' : 'grey-7'"
-              :label="`暂停 ${stage.pending}`"
+              :color="count.color"
+              :label="`${count.label} ${count.value}`"
             />
           </div>
         </div>
@@ -55,17 +48,17 @@
 
       <q-separator />
 
-      <q-scroll-area class="log-scroll bg-dark text-white q-pa-md">
-        <ScannerLogList
+      <div class="app-log-viewport bg-dark">
+        <q-scroll-area
           v-if="filteredLogs.length > 0"
-          :logs="filteredLogs"
-          dark
-        />
-        <div v-else class="log-empty">
-          <q-icon name="subject" size="2em" class="q-mb-sm" />
-          <div>{{ emptyMessage }}</div>
-        </div>
-      </q-scroll-area>
+          class="full-height text-white"
+        >
+          <div class="q-pa-md">
+            <ScannerLogList :logs="filteredLogs" dark />
+          </div>
+        </q-scroll-area>
+        <LogEmptyState v-else :message="emptyMessage" />
+      </div>
     </template>
 
     <ScannerLogHistoryPanel v-else />
@@ -76,6 +69,7 @@
 import ScannerLogList from './ScannerLogList.vue'
 import ScannerLogHistoryPanel from './ScannerLogHistoryPanel.vue'
 import LogLevelToggle from './LogLevelToggle.vue'
+import LogEmptyState from './LogEmptyState.vue'
 import { COLLECTION_STAGE_LABELS } from '../utils/collectionTasks'
 
 const collectTaskLogs = tasks => (
@@ -113,7 +107,8 @@ export default {
   components: {
     ScannerLogList,
     ScannerLogHistoryPanel,
-    LogLevelToggle
+    LogLevelToggle,
+    LogEmptyState
   },
 
   props: {
@@ -162,8 +157,34 @@ export default {
       return COLLECTION_STAGE_LABELS[stage] || stage
     },
 
-    toggleView () {
-      this.viewMode = this.isHistoryView ? 'current' : 'history'
+    summaryCounts (stage) {
+      const successLabel = stage.stage === 'scan' ? '新增' : '成功'
+      return [
+        {
+          key: 'succeeded',
+          label: successLabel,
+          value: stage.succeeded,
+          color: 'positive'
+        },
+        {
+          key: 'skipped',
+          label: '跳过',
+          value: stage.skipped,
+          color: 'grey-7'
+        },
+        {
+          key: 'failed',
+          label: '失败',
+          value: stage.failed,
+          color: 'negative'
+        },
+        {
+          key: 'pending',
+          label: '暂停',
+          value: stage.pending,
+          color: 'warning'
+        }
+      ].filter(count => count.value > 0)
     }
   }
 }
@@ -174,17 +195,4 @@ export default {
   height: 100%;
 }
 
-.log-scroll {
-  height: 288px;
-}
-
-.log-empty {
-  display: flex;
-  min-height: 240px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.65);
-  text-align: center;
-}
 </style>

@@ -276,6 +276,11 @@ a {
   }
 }
 
+// 日志内容与空状态共用同一视口，确保切换内容和空状态时位置一致。
+.app-log-viewport {
+  height: 288px;
+}
+
 // 顶部导航按钮的选中态
 .q-btn.nav-active {
   background: rgba(white, 0.24);
