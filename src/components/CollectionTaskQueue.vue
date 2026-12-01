@@ -143,7 +143,10 @@
 </template>
 
 <script>
-import { COLLECTION_TASKS_BY_KIND } from '../utils/collectionTasks'
+import {
+  COLLECTION_TASKS_BY_KIND,
+  getCollectionTaskTitle
+} from '../utils/collectionTasks'
 import {
   COLLECTION_TASK_SOURCE,
   COLLECTION_TASK_STATUS
@@ -217,8 +220,7 @@ export default {
     },
 
     taskLabel (task) {
-      const definition = COLLECTION_TASKS_BY_KIND[task.kind]
-      return definition ? definition.title : task.kind
+      return getCollectionTaskTitle(task.kind)
     },
 
     sourceLabel (task) {
@@ -245,8 +247,7 @@ export default {
     },
 
     actionLabel (type) {
-      const definition = COLLECTION_TASKS_BY_KIND[type]
-      return definition ? definition.title : type
+      return getCollectionTaskTitle(type)
     },
 
     automationIcon (type) {

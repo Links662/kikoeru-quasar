@@ -74,7 +74,6 @@
         <div class="col-12 col-lg-8">
           <CollectionLogPanel
             :current-task="currentTask"
-            :state="currentStatus"
           />
         </div>
       </div>

@@ -163,6 +163,8 @@
               :options="actionOptions"
               emit-value
               map-options
+              option-label="title"
+              option-value="kind"
               outlined
               dense
               :disable="savingAutomation"
@@ -241,16 +243,10 @@
 
 <script>
 import NotifyMixin from '../../mixins/Notification.js'
-
-const ACTION_OPTIONS = [
-  { label: '扫描本地存储位置', value: 'scan' },
-  { label: '刷新作品信息', value: 'update' },
-  { label: '扫描标签列表', value: 'tags' }
-]
-
-const ACTION_LABELS = Object.fromEntries(
-  ACTION_OPTIONS.map(option => [option.value, option.label])
-)
+import {
+  COLLECTION_TASKS,
+  getCollectionTaskTitle
+} from '../../utils/collectionTasks'
 
 const TRIGGER_STATUS_LABELS = {
   queued: '已排队',
@@ -281,7 +277,7 @@ export default {
       deleteDialog: false,
       deletingAutomation: null,
       cronError: '',
-      actionOptions: ACTION_OPTIONS,
+      actionOptions: COLLECTION_TASKS,
       automationForm: {
         type: 'scan',
         cronExpression: '',
@@ -383,7 +379,7 @@ export default {
 
   methods: {
     actionLabel (type) {
-      return ACTION_LABELS[type] || type
+      return getCollectionTaskTitle(type)
     },
 
     triggerStatusLabel (status) {

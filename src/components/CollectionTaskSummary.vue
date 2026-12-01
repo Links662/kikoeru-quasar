@@ -78,7 +78,10 @@
 </template>
 
 <script>
-import { COLLECTION_TASKS_BY_KIND } from '../utils/collectionTasks'
+import {
+  getCollectionTask,
+  getCollectionTaskTitle
+} from '../utils/collectionTasks'
 import {
   COLLECTION_TASK_SOURCE,
   COLLECTION_TASK_STATUS
@@ -118,7 +121,7 @@ export default {
     },
 
     currentTaskDefinition () {
-      return COLLECTION_TASKS_BY_KIND[this.task?.kind] || null
+      return getCollectionTask(this.task?.kind)
     },
 
     stateTitle () {
@@ -145,8 +148,7 @@ export default {
     queuedTaskLabel () {
       const queue = Array.isArray(this.scan.queue) ? this.scan.queue : []
       return queue.map(item => {
-        const task = COLLECTION_TASKS_BY_KIND[item.kind]
-        const title = task ? task.title : item.kind
+        const title = getCollectionTaskTitle(item.kind)
         if (item.source && item.source.type === COLLECTION_TASK_SOURCE.automation) {
           return `${title}（定时 #${item.source.automationId}）`
         }
