@@ -31,17 +31,12 @@
             {{ stageLabel(stage.stage) }}
           </span>
           <div class="row items-center justify-end q-gutter-xs">
-            <q-badge outline color="positive" :label="`成功 ${stage.succeeded}`" />
-            <q-badge outline color="grey-7" :label="`跳过 ${stage.skipped}`" />
             <q-badge
+              v-for="count in summaryCounts(stage)"
+              :key="count.key"
               outline
-              :color="stage.failed ? 'negative' : 'grey-7'"
-              :label="`失败 ${stage.failed}`"
-            />
-            <q-badge
-              outline
-              :color="stage.pending ? 'warning' : 'grey-7'"
-              :label="`暂停 ${stage.pending}`"
+              :color="count.color"
+              :label="`${count.label} ${count.value}`"
             />
           </div>
         </div>
@@ -160,6 +155,36 @@ export default {
   methods: {
     stageLabel (stage) {
       return COLLECTION_STAGE_LABELS[stage] || stage
+    },
+
+    summaryCounts (stage) {
+      const successLabel = stage.stage === 'scan' ? '新增' : '成功'
+      return [
+        {
+          key: 'succeeded',
+          label: successLabel,
+          value: stage.succeeded,
+          color: 'positive'
+        },
+        {
+          key: 'skipped',
+          label: '跳过',
+          value: stage.skipped,
+          color: 'grey-7'
+        },
+        {
+          key: 'failed',
+          label: '失败',
+          value: stage.failed,
+          color: 'negative'
+        },
+        {
+          key: 'pending',
+          label: '暂停',
+          value: stage.pending,
+          color: 'warning'
+        }
+      ].filter(count => count.value > 0)
     }
   }
 }
