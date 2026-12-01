@@ -86,7 +86,7 @@
         <q-td :props="props">
           <span
             class="text-weight-medium"
-            :class="isEnabled(props.row) ? 'app-text-secondary' : 'text-app-danger'"
+            :class="isEnabled(props.row) ? 'text-positive' : 'text-app-danger'"
           >
             {{ isEnabled(props.row) ? '已启用' : '已禁用' }}
           </span>
@@ -166,6 +166,7 @@
               validateUniqueName,
             ]"
             lazy-rules
+            hide-bottom-space
             class="q-mb-sm"
           />
 
@@ -291,7 +292,7 @@ export default {
           align: 'left',
           field: 'name',
           sortable: true,
-          headerStyle: 'width: 37%'
+          headerStyle: 'width: 20%'
         },
         {
           name: 'group',
@@ -300,7 +301,7 @@ export default {
           align: 'left',
           field: 'group',
           sortable: true,
-          headerStyle: 'width: 23%'
+          headerStyle: 'width: 12%'
         },
         {
           name: 'status',
@@ -317,7 +318,7 @@ export default {
           align: 'center',
           field: 'actions',
           sortable: false,
-          headerStyle: 'width: 21%'
+          headerStyle: 'width: 49%'
         }
       ],
       groupOptions: USER_GROUPS,

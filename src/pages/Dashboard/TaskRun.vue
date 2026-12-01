@@ -57,10 +57,7 @@
       </q-card-section>
     </q-card>
 
-    <CollectionTaskSummary
-      :scan="scan"
-      @request-stop="stopTask"
-    />
+    <CollectionTaskSummary :scan="scan" />
 
     <div>
       <div class="row q-col-gutter-md">
@@ -69,6 +66,8 @@
             :current-task="currentTask"
             :queue="scan.queue"
             :upcoming-automations="upcomingAutomations"
+            :socket-connected="scan.socketConnected"
+            @request-stop="stopTask"
           />
         </div>
 

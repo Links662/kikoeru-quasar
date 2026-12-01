@@ -185,7 +185,6 @@ export const createCollectionTaskSession = ({
       state.currentTask,
       COLLECTION_TASK_STATUS.stopping
     )
-    state.queue = []
     socket.emit(COLLECTION_SCAN_EVENTS.kill)
     return true
   }

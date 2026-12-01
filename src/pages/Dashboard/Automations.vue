@@ -55,9 +55,6 @@
         <template v-slot:body-cell-type="props">
           <q-td :props="props">
             <span>{{ actionLabel(props.row.type) }}</span>
-            <div v-if="isNarrowScreen" class="text-caption app-text-secondary text-mono">
-              {{ props.row.cronExpression }}
-            </div>
           </q-td>
         </template>
 
@@ -94,7 +91,7 @@
           <q-td :props="props">
             <span
               class="text-weight-medium"
-              :class="props.row.enabled ? 'app-text-secondary' : 'text-app-danger'"
+              :class="props.row.enabled ? 'text-positive' : 'text-app-danger'"
             >
               {{ props.row.enabled ? '已启用' : '已禁用' }}
             </span>
