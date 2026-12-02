@@ -3,12 +3,11 @@
     <q-tabs
       v-model="viewMode"
       align="left"
-      dense
       no-caps
       inline-label
       active-color="app-accent"
       indicator-color="app-accent"
-      class="q-px-md"
+      class="log-tabs"
       aria-label="日志视图"
     >
       <q-tab name="current" icon="subject" label="运行日志" />
@@ -42,19 +41,15 @@
         </div>
       </q-card-section>
 
-      <q-separator v-if="summaryStages.length > 0" />
-
-      <LogLevelToggle v-model="levelFilter" />
-
       <q-separator />
 
       <div class="app-log-viewport bg-dark">
         <q-scroll-area
-          v-if="filteredLogs.length > 0"
+          v-if="unifiedLogs.length > 0"
           class="full-height text-white"
         >
           <div class="q-pa-md">
-            <ScannerLogList :logs="filteredLogs" dark />
+            <ScannerLogList :logs="unifiedLogs" dark />
           </div>
         </q-scroll-area>
         <LogEmptyState v-else :message="emptyMessage" />
@@ -68,7 +63,6 @@
 <script>
 import ScannerLogList from './ScannerLogList.vue'
 import ScannerLogHistoryPanel from './ScannerLogHistoryPanel.vue'
-import LogLevelToggle from './LogLevelToggle.vue'
 import LogEmptyState from './LogEmptyState.vue'
 import { COLLECTION_STAGE_LABELS } from '../utils/collectionTasks'
 
@@ -107,7 +101,6 @@ export default {
   components: {
     ScannerLogList,
     ScannerLogHistoryPanel,
-    LogLevelToggle,
     LogEmptyState
   },
 
@@ -120,8 +113,7 @@ export default {
 
   data () {
     return {
-      viewMode: 'current',
-      levelFilter: 'all'
+      viewMode: 'current'
     }
   },
 
@@ -134,21 +126,12 @@ export default {
       return buildUnifiedLogTimeline(this.currentTask)
     },
 
-    filteredLogs () {
-      return this.unifiedLogs.filter(log => (
-        this.levelFilter === 'all' ||
-        log.level === this.levelFilter
-      ))
-    },
-
     summaryStages () {
       return this.currentTask?.summary?.stages || []
     },
 
     emptyMessage () {
-      return this.unifiedLogs.length > 0
-        ? '没有符合筛选条件的日志'
-        : '暂无运行日志'
+      return '暂无运行日志'
     }
   },
 
@@ -195,4 +178,7 @@ export default {
   height: 100%;
 }
 
+.log-tabs {
+  padding: 0;
+}
 </style>
