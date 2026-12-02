@@ -8,6 +8,28 @@
       <q-list>
         <q-item>
           <q-item-section>
+            <q-item-label>抓取语言</q-item-label>
+            <q-item-label caption>
+              作品导入和刷新时向 DLsite 请求的标签语言，独立于全站标签显示语言
+            </q-item-label>
+          </q-item-section>
+
+          <q-item-section side>
+            <q-btn-toggle
+              v-model="config.scrapeLanguage"
+              aria-label="抓取语言"
+              :options="scrapeLanguageOptions"
+              dense
+              unelevated
+              spread
+              no-caps
+              class="admin-language-toggle"
+            />
+          </q-item-section>
+        </q-item>
+
+        <q-item>
+          <q-item-section>
             <q-item-label>每次扫描作品数量</q-item-label>
             <q-item-label caption>每次点击最多选择多少条待扫描作品</q-item-label>
           </q-item-section>
@@ -247,7 +269,12 @@ export default {
     return {
       config: {},
       loading: false,
-      coverUpgradeOptions: ['sam', '240x240']
+      coverUpgradeOptions: ['sam', '240x240'],
+      scrapeLanguageOptions: [
+        { label: '日文', value: 'ja-jp' },
+        { label: '简中', value: 'zh-cn' },
+        { label: '繁中', value: 'zh-tw' }
+      ]
     }
   },
 
