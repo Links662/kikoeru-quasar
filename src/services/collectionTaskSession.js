@@ -4,10 +4,8 @@ import {
   COLLECTION_TASKS_BY_KIND
 } from '../utils/collectionTasks'
 import {
-  COLLECTION_TASK_SOURCE,
   COLLECTION_TASK_STATUS,
   createCollectionScanState,
-  createCollectionTaskCounters,
   normalizeCollectionScanState,
   normalizeCollectionTask
 } from '../utils/collectionTaskModel'
@@ -135,32 +133,23 @@ export const createCollectionTaskSession = ({
     }
   }
 
-  const resetForManualTask = (kind) => {
-    state.currentTask = normalizeCollectionTask({
-      kind,
-      source: { type: COLLECTION_TASK_SOURCE.manual },
-      status: COLLECTION_TASK_STATUS.running,
-      startedAt: new Date().toISOString()
-    })
-    state.queue = []
-    state.counters = createCollectionTaskCounters()
-  }
-
-  const isBusy = () => (
-    state.currentTask !== null &&
+  const isTaskUnavailable = kind => (
     (
-      state.currentTask.status === COLLECTION_TASK_STATUS.running ||
-      state.currentTask.status === COLLECTION_TASK_STATUS.stopping
-    )
+      state.currentTask?.kind === kind &&
+      (
+        state.currentTask.status === COLLECTION_TASK_STATUS.running ||
+        state.currentTask.status === COLLECTION_TASK_STATUS.stopping
+      )
+    ) ||
+    state.queue.some(task => task.kind === kind)
   )
 
   const startTask = (kind) => {
     const task = COLLECTION_TASKS_BY_KIND[kind]
-    if (!task || isBusy() || !state.socketConnected) {
+    if (!task || isTaskUnavailable(kind) || !state.socketConnected) {
       return false
     }
 
-    resetForManualTask(kind)
     socket.emit(task.socketEvent)
     return true
   }
