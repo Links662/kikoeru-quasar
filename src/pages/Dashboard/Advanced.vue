@@ -64,11 +64,16 @@
           </q-item-section>
 
           <q-item-section side>
-            <div class="q-gutter-sm">
-              <q-radio dense v-model="config.tagLanguage" val="zh-cn" label="简" />
-              <q-radio dense v-model="config.tagLanguage" val="zh-tw" label="繁" />
-              <q-radio dense v-model="config.tagLanguage" val="ja-jp" label="日" />
-            </div>
+            <q-btn-toggle
+              v-model="config.tagLanguage"
+              aria-label="标签显示语言"
+              :options="tagLanguageOptions"
+              dense
+              unelevated
+              spread
+              no-caps
+              class="admin-language-toggle"
+            />
           </q-item-section>
         </q-item>
       </q-list>
@@ -87,12 +92,15 @@
           </q-item-section>
 
           <q-item-section side>
-            <div class="q-gutter-sm">
-              <!-- val 用字符串：本页 UI 状态（data 与 requestConfig）都是字符串，提交时才 parseInt -->
-              <q-radio dense v-model="rewindSeekTime" val="5" label="5 秒" />
-              <q-radio dense v-model="rewindSeekTime" val="10" label="10 秒" />
-              <q-radio dense v-model="rewindSeekTime" val="30" label="30 秒" />
-            </div>
+            <q-input
+              v-model.number="config.rewindSeekTime"
+              aria-label="后退按钮跳跃秒数"
+              type="number"
+              min="1"
+              suffix="秒"
+              input-class="text-right"
+              class="admin-field"
+            />
           </q-item-section>
         </q-item>
 
@@ -103,11 +111,15 @@
           </q-item-section>
 
           <q-item-section side>
-            <div class="q-gutter-sm">
-              <q-radio dense v-model="forwardSeekTime" val="5" label="5 秒" />
-              <q-radio dense v-model="forwardSeekTime" val="10" label="10 秒" />
-              <q-radio dense v-model="forwardSeekTime" val="30" label="30 秒" />
-            </div>
+            <q-input
+              v-model.number="config.forwardSeekTime"
+              aria-label="前进按钮跳跃秒数"
+              type="number"
+              min="1"
+              suffix="秒"
+              input-class="text-right"
+              class="admin-field"
+            />
           </q-item-section>
         </q-item>
       </q-list>
@@ -230,8 +242,11 @@ export default {
     return {
       config: {},
       loading: false,
-      rewindSeekTime: '5',
-      forwardSeekTime: '30'
+      tagLanguageOptions: [
+        { label: '日文', value: 'ja-jp' },
+        { label: '简中', value: 'zh-cn' },
+        { label: '繁中', value: 'zh-tw' }
+      ]
     }
   },
 
@@ -240,8 +255,6 @@ export default {
       this.$axios.get('/api/config/admin')
         .then((response) => {
           this.config = response.data.config;
-          this.rewindSeekTime = this.config.rewindSeekTime.toString()
-          this.forwardSeekTime = this.config.forwardSeekTime.toString()
         })
         .catch((error) => {
           if (error.response) {
@@ -256,9 +269,6 @@ export default {
     },
 
     onSubmit () {
-      this.config.rewindSeekTime = parseInt(this.rewindSeekTime)
-      this.config.forwardSeekTime = parseInt(this.forwardSeekTime)
-
       this.loading = true
       this.$axios.put('/api/config/admin', {
         config: this.config

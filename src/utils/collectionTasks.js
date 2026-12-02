@@ -35,6 +35,7 @@ export const COLLECTION_TASKS = Object.freeze(
 export const COLLECTION_STAGE_LABELS = Object.freeze({
   scan: '本地扫描',
   tags: '标签扫描',
+  tagTranslations: '标签翻译补齐',
   metadata: '元数据',
   subtitle: '字幕',
   cover: '封面'

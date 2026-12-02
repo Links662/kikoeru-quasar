@@ -225,6 +225,32 @@ a {
   max-width: 6.25rem;
 }
 
+.admin-language-toggle {
+  display: inline-flex;
+  width: 9.75rem;
+  max-width: 9.75rem;
+  overflow: hidden;
+  flex: none;
+  border: 1px solid var(--app-border);
+  border-radius: $button-rounded-border-radius;
+  background: var(--app-surface);
+
+  .q-btn {
+    min-height: $toolbar-control-height;
+    border-radius: 0;
+    color: var(--app-text);
+  }
+
+  .q-btn:not(:last-child) {
+    border-right: 1px solid var(--app-border);
+  }
+
+  .q-btn[aria-pressed="true"] {
+    background: var(--app-accent) !important;
+    color: var(--app-accent-contrast) !important;
+  }
+}
+
 .admin-form-dialog {
   width: min(520px, calc(100vw - 32px));
 }

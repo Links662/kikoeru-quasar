@@ -19,7 +19,7 @@ export const COLLECTION_TASK_SOURCE = Object.freeze({
  * @typedef {ManualCollectionTaskSource|AutomationCollectionTaskSource} CollectionTaskSource
  *
  * @typedef {object} CollectionStageResult
- * @property {'scan'|'tags'|'metadata'|'subtitle'|'cover'} stage
+ * @property {'scan'|'tags'|'tagTranslations'|'metadata'|'subtitle'|'cover'} stage
  * @property {number} succeeded
  * @property {number} skipped
  * @property {number} failed
