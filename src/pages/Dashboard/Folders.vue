@@ -281,7 +281,6 @@
             outlined
             dense
             required
-            type="number"
             min="1"
             step="1"
             label="最大递归扫描深度"

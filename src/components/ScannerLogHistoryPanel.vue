@@ -32,10 +32,6 @@
 
     <q-separator />
 
-    <LogLevelToggle v-model="levelFilter" />
-
-    <q-separator />
-
     <div class="app-log-viewport">
       <q-scroll-area
         v-if="visibleLines.length > 0"
@@ -63,7 +59,6 @@
 
 <script>
 import NotifyMixin from '../mixins/Notification.js'
-import LogLevelToggle from './LogLevelToggle.vue'
 import LogEmptyState from './LogEmptyState.vue'
 import { getCollectionTaskTitle } from '../utils/collectionTasks'
 
@@ -73,7 +68,6 @@ export default {
   mixins: [NotifyMixin],
 
   components: {
-    LogLevelToggle,
     LogEmptyState
   },
 
@@ -82,7 +76,6 @@ export default {
       logs: [],
       selectedFilename: null,
       logText: '',
-      levelFilter: 'all',
       loadingList: false,
       loadingLog: false,
       listRequestId: 0,
@@ -95,17 +88,12 @@ export default {
       return this.logText
         .split(/\r?\n/)
         .filter(line => line.length > 0)
-        .filter(line => {
-          if (this.levelFilter === 'all') return true
-          return line.includes(`[${this.levelFilter.toUpperCase()}]`)
-        })
     },
 
     emptyMessage () {
       if (this.loadingList || this.loadingLog) return '正在加载日志'
       if (!this.selectedFilename) return '暂无扫描日志'
-      if (!this.logText) return '日志文件暂无内容'
-      return '没有符合筛选条件的日志'
+      return '日志文件暂无内容'
     }
   },
 

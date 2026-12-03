@@ -42,13 +42,13 @@
 
         <div v-if="task" class="text-caption app-text-secondary q-mt-xs">
           {{ sourceLabel }}
-          <span v-if="task.startedAt">
+          <span v-if="showTaskTime && task.startedAt">
             · 开始于 {{ formatDateTime(task.startedAt) }}
           </span>
-          <span v-if="isActive">
+          <span v-if="showTaskTime && isActive">
             · 已运行 {{ elapsedLabel }}
           </span>
-          <span v-else-if="task.finishedAt">
+          <span v-else-if="showTaskTime && task.finishedAt">
             · 结束于 {{ formatDateTime(task.finishedAt) }}
           </span>
         </div>
@@ -143,6 +143,13 @@ export default {
         return `定时任务 #${this.task.source.automationId}`
       }
       return '手动运行'
+    },
+
+    showTaskTime () {
+      return Boolean(
+        !this.isActive &&
+        this.task?.source?.type === COLLECTION_TASK_SOURCE.automation
+      )
     },
 
     queuedTaskLabel () {

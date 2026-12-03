@@ -16,9 +16,9 @@
             <q-input
               v-model.number="config.pageSize"
               aria-label="作品列表每页数量"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -33,9 +33,9 @@
             <q-input
               v-model.number="config.listPageSize"
               aria-label="分类列表每页数量"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -50,9 +50,9 @@
             <q-input
               v-model.number="config.recentCount"
               aria-label="最近播放显示数量"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -64,16 +64,10 @@
           </q-item-section>
 
           <q-item-section side>
-            <q-btn-toggle
-              v-model="config.tagLanguage"
-              aria-label="标签显示语言"
-              :options="tagLanguageOptions"
-              dense
-              unelevated
-              spread
-              no-caps
-              class="admin-language-toggle"
-            />
+            <div class="app-control-group">
+              <q-btn-toggle v-model="config.tagLanguage" aria-label="标签显示语言" :options="tagLanguageOptions" dense
+                unelevated spread toggle-color="primary" />
+            </div>
           </q-item-section>
         </q-item>
       </q-list>
@@ -95,11 +89,10 @@
             <q-input
               v-model.number="config.rewindSeekTime"
               aria-label="后退按钮跳跃秒数"
-              type="number"
               min="1"
-              suffix="秒"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -114,11 +107,10 @@
             <q-input
               v-model.number="config.forwardSeekTime"
               aria-label="前进按钮跳跃秒数"
-              type="number"
               min="1"
-              suffix="秒"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -141,9 +133,9 @@
             <q-input
               v-model.number="config.expiresIn"
               aria-label="token 过期时间"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -200,9 +192,9 @@
             <q-input
               v-model.number="config.listenPort"
               aria-label="服务器监听端口号"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>

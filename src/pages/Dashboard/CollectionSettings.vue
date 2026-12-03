@@ -15,16 +15,10 @@
           </q-item-section>
 
           <q-item-section side>
-            <q-btn-toggle
-              v-model="config.scrapeLanguage"
-              aria-label="抓取语言"
-              :options="scrapeLanguageOptions"
-              dense
-              unelevated
-              spread
-              no-caps
-              class="admin-language-toggle"
-            />
+            <div class="app-control-group">
+              <q-btn-toggle v-model="config.scrapeLanguage" aria-label="抓取语言" :options="scrapeLanguageOptions" dense
+                unelevated spread no-caps />
+            </div>
           </q-item-section>
         </q-item>
 
@@ -38,9 +32,9 @@
             <q-input
               v-model.number="config.metadataScanBatchSize"
               aria-label="每次扫描作品数量"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -55,9 +49,9 @@
             <q-input
               v-model.number="config.metadataScanStaleDays"
               aria-label="扫描多少天前的作品"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -72,9 +66,9 @@
             <q-input
               v-model.number="config.dlsiteTimeout"
               aria-label="DLsite 超时时间"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -89,9 +83,9 @@
             <q-input
               v-model.number="config.hvdbTimeout"
               aria-label="HVDB 超时时间"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -106,9 +100,9 @@
             <q-input
               v-model.number="config.retryDelay"
               aria-label="重新请求间隔时间"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -123,9 +117,9 @@
             <q-input
               v-model.number="config.retry"
               aria-label="请求最大尝试次数"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -140,9 +134,9 @@
             <q-input
               v-model.number="config.maxParallelism"
               aria-label="抓取并行任务数量"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -159,6 +153,7 @@
               aria-label="HTTP 代理服务主机 IP"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -173,9 +168,9 @@
             <q-input
               v-model.number="config.httpProxyPort"
               aria-label="HTTP 代理服务端口号"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>
@@ -218,9 +213,9 @@
             <q-input
               v-model.number="config.coverUpgradeIntervalDays"
               aria-label="封面升级间隔"
-              type="number"
               input-class="text-right"
               class="admin-field"
+              dense
             />
           </q-item-section>
         </q-item>

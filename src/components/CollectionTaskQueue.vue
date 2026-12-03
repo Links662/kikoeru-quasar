@@ -129,12 +129,12 @@
             </q-item-label>
           </q-item-section>
           <q-item-section side class="self-center">
-            <q-badge
-              class="upcoming-time-badge"
-              color="app-accent"
-              text-color="app-accent-contrast"
-              :label="scheduleLabel(automation.nextRunAt)"
-            />
+            <div
+              class="upcoming-time text-caption text-no-wrap"
+            >
+              <q-icon name="schedule" size="14px" class="q-mr-xs" />
+              {{ scheduleLabel(automation.nextRunAt) }}
+            </div>
           </q-item-section>
         </q-item>
       </q-list>
@@ -233,17 +233,8 @@ export default {
       return '手动任务'
     },
 
-    taskTimeLabel (task) {
-      const value = task.status === COLLECTION_TASK_STATUS.queued
-        ? task.queuedAt
-        : task.startedAt
-      if (!value) return ''
-      return new Date(value).toLocaleTimeString('zh-CN', { hour12: false })
-    },
-
     taskMeta (task) {
-      const time = this.taskTimeLabel(task)
-      return time ? `${this.sourceLabel(task)} · ${time}` : this.sourceLabel(task)
+      return this.sourceLabel(task)
     },
 
     actionLabel (type) {
@@ -259,16 +250,12 @@ export default {
       if (!value) return '—'
       const date = new Date(value)
       if (Number.isNaN(date.getTime())) return '—'
-      const day = date.toLocaleDateString('zh-CN', {
-        month: '2-digit',
-        day: '2-digit'
-      })
-      const time = date.toLocaleTimeString('zh-CN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      })
-      return `${day} ${time}`
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      const hour = String(date.getHours()).padStart(2, '0')
+      const minute = String(date.getMinutes()).padStart(2, '0')
+      return `${year}-${month}-${day} ${hour}:${minute}`
     }
   }
 }
@@ -294,9 +281,9 @@ export default {
   justify-content: center;
 }
 
-.upcoming-time-badge {
-  min-width: 86px;
-  justify-content: center;
-  white-space: nowrap;
+.upcoming-time {
+  display: flex;
+  align-items: center;
+  color: var(--app-accent);
 }
 </style>

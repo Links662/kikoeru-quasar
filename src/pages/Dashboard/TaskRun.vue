@@ -33,14 +33,21 @@
               class="full-width"
               :outline="!task.primary"
               :unelevated="task.primary"
-              :disable="isBusy || !scan.socketConnected"
+              :disable="isTaskUnavailable(task.kind) || !scan.socketConnected"
+              :aria-label="taskButtonLabel(task)"
               @click="startTask(task.kind)"
             >
               <span class="row no-wrap items-center full-width">
                 <q-icon :name="task.icon" size="20px" class="q-mr-sm" />
-                <span class="col text-left ellipsis">{{ task.title }}</span>
+                <span class="col text-left ellipsis">{{ taskButtonLabel(task) }}</span>
                 <q-spinner
-                  v-if="isBusy && currentTask.kind === task.kind"
+                  v-if="isTaskRunning(task.kind)"
+                  size="18px"
+                  class="q-ml-sm"
+                />
+                <q-icon
+                  v-else-if="isTaskQueued(task.kind)"
+                  name="hourglass_top"
                   size="18px"
                   class="q-ml-sm"
                 />
@@ -145,6 +152,28 @@ export default {
   },
 
   methods: {
+    isTaskRunning (kind) {
+      return Boolean(
+        this.isBusy &&
+        this.currentTask &&
+        this.currentTask.kind === kind
+      )
+    },
+
+    isTaskQueued (kind) {
+      return this.scan.queue.some(task => task.kind === kind)
+    },
+
+    isTaskUnavailable (kind) {
+      return this.isTaskRunning(kind) || this.isTaskQueued(kind)
+    },
+
+    taskButtonLabel (task) {
+      if (this.isTaskRunning(task.kind)) return `${task.title}正在运行`
+      if (this.isTaskQueued(task.kind)) return `${task.title}已排队`
+      return task.title
+    },
+
     async requestUpcomingAutomations () {
       const requestId = ++this.automationRequestId
       try {

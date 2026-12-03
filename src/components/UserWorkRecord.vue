@@ -37,7 +37,7 @@
           no-caps
           no-wrap
           toggle-color="primary"
-          class="user-work-record__progress app-surface app-theme-control"
+          class="user-work-record__progress app-theme-control"
           :options="progressOptions"
         />
         <span
