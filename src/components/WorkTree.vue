@@ -43,7 +43,7 @@
 
     <q-dialog v-model="lyricDialogOpen" @hide="cancelLyricRequest">
       <q-card class="tree-lyrics-dialog app-surface app-text column no-wrap">
-        <q-card-section class="row items-start no-wrap q-pb-sm">
+        <q-card-section class="row items-start no-wrap q-py-sm">
           <div class="col">
             <div class="text-h6">歌词文件</div>
             <div class="ellipsis text-body2 app-text-secondary q-mt-xs">
@@ -55,8 +55,8 @@
 
         <q-separator />
 
-        <q-card-section class="tree-lyrics-dialog__scroll col scroll">
-          <div v-if="lyricDialogLines.length > 0" class="app-lyric-text q-px-xs q-py-sm">
+        <q-card-section class="tree-lyrics-dialog__scroll col scroll q-px-none q-pt-none">
+          <div v-if="lyricDialogLines.length > 0" class="app-lyric-text q-px-sm q-py-sm">
             <p v-for="(line, index) in lyricDialogLines" :key="index"
               class="tree-lyrics-dialog__line text-body1 text-weight-medium text-center q-mt-none q-mb-md">
               {{ line }}
@@ -64,6 +64,42 @@
           </div>
           <div v-else class="full-height row items-center justify-center text-body2 app-text-secondary">
             {{ lyricDialogLoading ? '歌词文本加载中…' : '没有可显示的歌词文本' }}
+          </div>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="imageDialogOpen" @hide="closeImageDialog">
+      <q-card class="tree-image-dialog app-surface app-text column no-wrap">
+        <q-card-section class="row items-start no-wrap q-py-sm">
+          <div class="col">
+            <div class="text-h6">图片预览</div>
+            <div class="ellipsis text-body2 app-text-secondary q-mt-xs">
+              {{ imageDialogTitle }}
+            </div>
+          </div>
+          <q-btn flat round dense icon="close" aria-label="关闭图片" v-close-popup />
+        </q-card-section>
+
+        <q-separator />
+
+        <q-card-section class="relative-position overflow-hidden row items-center justify-center q-pa-none">
+          <img
+            v-if="imageDialogUrl"
+            :src="imageDialogUrl"
+            :alt="imageDialogTitle"
+            class="tree-image-dialog__image block"
+            @load="onImageLoaded"
+            @error="onImageError"
+          >
+          <div v-if="imageDialogLoading"
+            class="absolute-full row items-center justify-center app-surface q-pa-xl" role="status">
+            <q-spinner color="app-accent" size="2.5rem" />
+          </div>
+          <div v-else-if="imageDialogFailed"
+            class="absolute-full row items-center justify-center app-surface q-pa-xl text-body2 app-text-secondary"
+            role="alert">
+            图片加载失败
           </div>
         </q-card-section>
       </q-card>
@@ -90,7 +126,12 @@ export default {
       lyricDialogTitle: '',
       lyricDialogLines: [],
       lyricDialogLoading: false,
-      lyricDialogRequest: 0
+      lyricDialogRequest: 0,
+      imageDialogOpen: false,
+      imageDialogTitle: '',
+      imageDialogUrl: '',
+      imageDialogLoading: false,
+      imageDialogFailed: false
     }
   },
 
@@ -166,12 +207,14 @@ export default {
     onClickItem (item) {
       if (item.type === 'folder') {
         this.path.push(item.title);
-      } else if (item.type === 'text' || item.type === 'image') {
-        if (item.type === 'text' && this.isLrcFile(item)) {
+      } else if (item.type === 'text') {
+        if (this.isLrcFile(item)) {
           this.openLyricDialog(item);
         } else {
           this.openFile(item);
         }
+      } else if (item.type === 'image') {
+        this.openImageDialog(item);
       } else if (item.type === 'other') {
         this.download(item);
       } else if (item.type === 'audio') {
@@ -220,6 +263,34 @@ export default {
       link.href = url;
       link.target="_blank";
       link.click();
+    },
+
+    openImageDialog (file) {
+      const token = this.$q.localStorage.getItem('jwt-token') || ''
+      this.imageDialogTitle = file.title
+      this.imageDialogUrl = buildMediaUrl(
+        file.mediaStreamUrl || `/api/media/stream/${file.hash}`,
+        token
+      )
+      this.imageDialogLoading = true
+      this.imageDialogFailed = false
+      this.imageDialogOpen = true
+    },
+
+    onImageLoaded () {
+      this.imageDialogLoading = false
+      this.imageDialogFailed = false
+    },
+
+    onImageError () {
+      this.imageDialogLoading = false
+      this.imageDialogFailed = true
+    },
+
+    closeImageDialog () {
+      this.imageDialogLoading = false
+      this.imageDialogFailed = false
+      this.imageDialogUrl = ''
     },
 
     isLrcFile (file) {
@@ -335,5 +406,15 @@ export default {
 
 .tree-lyrics-dialog__line {
   overflow-wrap: anywhere;
+}
+
+.tree-image-dialog {
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+}
+
+.tree-image-dialog__image {
+  max-width: 100%;
+  max-height: calc(var(--q-dialog-viewport-height, 100dvh) - 128px);
 }
 </style>
