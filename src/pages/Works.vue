@@ -89,69 +89,7 @@
           @toggle-direction="switchSortMode"
         />
 
-        <template v-if="!isNarrowScreen">
-          <!-- 作品筛选 -->
-          <div class="app-control-group">
-            <q-btn-group dense unelevated aria-label="作品筛选">
-              <q-btn
-                dense
-                icon="no_adult_content"
-                aria-label="全年龄"
-                :aria-pressed="filters.allAges"
-                :color="filters.allAges ? 'primary' : undefined"
-                :text-color="filters.allAges ? 'white' : undefined"
-                :class="{ 'app-theme-control': !filters.allAges }"
-                @click="filters.allAges = !filters.allAges"
-              >
-              </q-btn>
-              <q-btn
-                dense
-                icon="subtitles"
-                aria-label="中文字幕"
-                :aria-pressed="filters.subtitle"
-                :color="filters.subtitle ? 'primary' : undefined"
-                :text-color="filters.subtitle ? 'white' : undefined"
-                :class="{ 'app-theme-control': !filters.subtitle }"
-                @click="filters.subtitle = !filters.subtitle"
-              >
-              </q-btn>
-            </q-btn-group>
-          </div>
-
-          <!-- 切换显示模式 -->
-          <div class="work-toolbar__display col-auto row items-center justify-end">
-            <div class="app-control-group">
-              <q-btn-toggle dense unelevated spread class="col-auto app-theme-control"
-                v-model="listMode" toggle-color="primary"
-                :options="[
-                  { icon: 'apps', value: 'detail', attrs: { 'aria-label': '详细模式' } },
-                  { icon: 'list', value: 'list', attrs: { 'aria-label': '列表模式' } }
-                ]" />
-            </div>
-            <!-- 列表模式：标签开关 -->
-            <div v-if="listMode === 'list'" class="app-control-group">
-              <q-btn-toggle dense unelevated spread class="col-auto app-theme-control"
-                v-model="showLabel" toggle-color="primary"
-                :options="[
-                  { icon: 'label', value: true, attrs: { 'aria-label': '显示标签' } },
-                  { icon: 'label_off', value: false, attrs: { 'aria-label': '隐藏标签' } }
-                ]" />
-            </div>
-
-            <!-- 详情模式：缩放开关 -->
-            <div v-if="listMode !== 'list'" class="app-control-group">
-              <q-btn-toggle dense unelevated spread class="col-auto app-theme-control"
-                v-model="detailMode" toggle-color="primary"
-                :options="[
-                  { icon: 'zoom_in', value: true, attrs: { 'aria-label': '放大封面' } },
-                  { icon: 'zoom_out', value: false, attrs: { 'aria-label': '缩小封面' } }
-                ]" />
-            </div>
-          </div>
-        </template>
-
         <q-btn
-          v-else
           dense
           unelevated
           no-caps
@@ -166,99 +104,39 @@
           <q-badge v-if="activeFilterCount" color="primary" class="q-ml-xs">
             {{ activeFilterCount }}
           </q-badge>
+
+          <q-menu
+            v-if="!isNarrowScreen"
+            v-model="settingsOpen"
+            no-parent-event
+            class="work-settings-menu"
+            anchor="bottom right"
+            self="top right"
+            :offset="[0, 8]"
+          >
+            <WorkSettingsPanel
+              id="work-settings-panel"
+              :bordered="false"
+              v-model:list-mode="listMode"
+              v-model:detail-mode="detailMode"
+              v-model:show-label="showLabel"
+              v-model:filters="filters"
+            />
+          </q-menu>
         </q-btn>
 
       </div>
 
       <q-slide-transition>
-        <q-card
+        <WorkSettingsPanel
           v-if="isNarrowScreen && settingsOpen"
           id="work-settings-panel"
-          flat
-          bordered
-          class="work-settings-panel q-mb-sm"
-        >
-          <q-list dense separator>
-            <q-item>
-              <q-item-section>
-                <q-item-label>作品筛选</q-item-label>
-              </q-item-section>
-              <q-item-section side>
-                <div class="row items-center q-gutter-x-xs">
-                  <q-checkbox
-                    v-model="filters.allAges"
-                    dense
-                    color="primary"
-                    label="全年龄"
-                  />
-                  <q-checkbox
-                    v-model="filters.subtitle"
-                    dense
-                    color="primary"
-                    label="中文字幕"
-                  />
-                </div>
-              </q-item-section>
-            </q-item>
-            <q-item>
-              <q-item-section>
-                <q-item-label>显示方式</q-item-label>
-              </q-item-section>
-              <q-item-section side>
-                <q-btn-toggle
-                  v-model="listMode"
-                  dense
-                  unelevated
-                  no-wrap
-                  toggle-color="primary"
-                  class="app-theme-control"
-                  :options="[
-                    { label: '详细', value: 'detail' },
-                    { label: '列表', value: 'list' }
-                  ]"
-                />
-              </q-item-section>
-            </q-item>
-            <q-item v-if="listMode !== 'list'">
-              <q-item-section>
-                <q-item-label>封面大小</q-item-label>
-              </q-item-section>
-              <q-item-section side>
-                <q-btn-toggle
-                  v-model="detailMode"
-                  dense
-                  unelevated
-                  no-wrap
-                  toggle-color="primary"
-                  class="app-theme-control"
-                  :options="[
-                    { label: '放大', value: true },
-                    { label: '缩小', value: false }
-                  ]"
-                />
-              </q-item-section>
-            </q-item>
-            <q-item v-if="listMode === 'list'">
-              <q-item-section>
-                <q-item-label>显示作品标签</q-item-label>
-              </q-item-section>
-              <q-item-section side>
-                <q-btn-toggle
-                  v-model="showLabel"
-                  dense
-                  unelevated
-                  no-wrap
-                  toggle-color="primary"
-                  class="app-theme-control"
-                  :options="[
-                    { label: '显示', value: true },
-                    { label: '隐藏', value: false }
-                  ]"
-                />
-              </q-item-section>
-            </q-item>
-          </q-list>
-        </q-card>
+          class="q-mb-sm"
+          v-model:list-mode="listMode"
+          v-model:detail-mode="detailMode"
+          v-model:show-label="showLabel"
+          v-model:filters="filters"
+        />
       </q-slide-transition>
 
       <q-list v-if="listMode === 'list'" bordered separator>
@@ -296,6 +174,7 @@ import NotifyMixin from '../mixins/Notification.js'
 import RecentList from 'components/RecentList'
 import SearchInput from 'components/SearchInput'
 import SortControl from 'components/SortControl'
+import WorkSettingsPanel from 'components/WorkSettingsPanel'
 import { mapState } from 'vuex'
 import {
   clearWorkConditions,
@@ -388,7 +267,8 @@ export default {
     WorkListItem,
     RecentList,
     SearchInput,
-    SortControl
+    SortControl,
+    WorkSettingsPanel
   },
 
   data () {
@@ -580,8 +460,8 @@ export default {
       this.focusSearchIfRequested(value)
     },
 
-    isNarrowScreen (narrow) {
-      if (narrow !== true) this.settingsOpen = false
+    isNarrowScreen () {
+      this.settingsOpen = false
     },
 
     conditionRequestKey: {
@@ -940,13 +820,7 @@ export default {
   min-width: 120px;
 }
 
-// 显示控件组放不下时自然换到下一行，并继续靠右；不再固定在 sm 断点换行。
-.work-toolbar__display {
-  margin-left: auto;
-  gap: 4px;
-}
-
-.work-settings-panel {
+.work-settings-menu {
   border-radius: $cover-card-border-radius;
   overflow: hidden;
 }

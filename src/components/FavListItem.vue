@@ -1,5 +1,5 @@
 <template>
-  <q-item class="row app-surface">
+  <q-item class="row app-surface q-px-sm">
     <q-item-section class="col-auto" top>
       <router-link :to="`/work/${metadata.id}`">
         <q-img
