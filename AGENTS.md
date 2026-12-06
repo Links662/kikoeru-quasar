@@ -1,5 +1,17 @@
 # kikoeru-quasar Agent Guide
 
+## 最高优先级：Quasar-first UI
+
+本节对本仓库所有 Vue、页面、布局、组件、样式和交互修改具有最高优先级。任何 UI 任务在第一次编辑前必须先执行本节。
+
+- **强制要求，不是建议。** 能用 Quasar 组件属性、布局能力、工具类或项目已有主题类实现时，禁止新增自定义 CSS。
+- 优先级固定为：Quasar 组件属性 -> Quasar 工具类 -> 项目已有语义/主题类 -> 现有 scoped CSS -> 新增 scoped CSS。
+- 禁止用新增 CSS 重复实现布局、flex、间距、尺寸、字体、字重、颜色、背景、边框、圆角、阴影、溢出、对齐或可见性；使用 `row`、`column`、`items-*`、`justify-*`、`q-pa-*`、`q-px-*`、`q-py-*`、`full-width`、`full-height`、`text-*`、`bg-*`、`rounded-borders`、`no-border`、`no-shadow`、`overflow-hidden` 等 Quasar 类。
+- `q-date`、`q-menu`、`q-card`、`q-btn` 等组件优先通过组件属性配置。不要用 `:deep()` 覆盖 Quasar 内部结构，除非用户明确要求且没有公开属性或工具类可用。
+- 如果确实没有等价能力，只允许添加最小范围 scoped CSS，并在代码旁注释说明为什么 Quasar 无法实现。不得用自定义类包装本可由现有 Quasar 类完成的一组声明。
+- 修改已有 UI 时同步删除被替代的冗余 CSS、无引用类和只为旧结构存在的样式。
+- 完成前检查本次 diff 中新增的 `<style>`、`:deep()`、硬编码颜色和像素值；能迁移到 Quasar 类或属性的必须迁移。
+
 ## 适用范围
 
 本文件约束 `kikoeru-quasar` 仓库。开始修改前先阅读工作区根目录的 `AGENTS.md`；本文件补充前端实现细节。
@@ -160,12 +172,13 @@ npm run build
 - 新增 Quasar 插件、boot 文件或全局 CSS 时同步修改 `quasar.config.js`。
 - 事件监听器、计时器、Socket 监听和工作区全局监听必须在卸载时清理。
 - 对外请求失败时沿用现有做法：401 交给会话边界，其他错误通过通知展示；不要吞掉用户可见错误。
-- **尽量不要使用硬编码css，尽量使用quasar类，以简化样式代码。**
+- UI 样式必须执行文件顶部的“最高优先级：Quasar-first UI”；不得再用模糊的“尽量”降低约束。
 - 所有的代码修改不要考虑迁移问题，如有需要直接告诉我手动迁移的方法即可
 
 ## 验证清单
 
 - 修改前端代码后运行 `npm test`。
+- 每次 UI 修改都检查样式 diff，确认新增 CSS 无法由 Quasar 组件属性、工具类或项目现有主题类替代。
 - 涉及构建配置、路由、PWA、Nginx 或依赖时运行 `npm run build`，确认 SPA 和 PWA 都能生成。
 - 临时启动 `kikoeru-express`，至少手动验证：登录、作品列表、详情面板、播放/暂停/seek、歌词、历史、管理后台扫描状态。
 - 涉及认证变更时验证：401 退登、主动退登、修改自己密码、账户禁用后的 Socket 断开。

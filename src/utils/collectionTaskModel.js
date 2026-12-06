@@ -18,16 +18,6 @@ export const COLLECTION_TASK_SOURCE = Object.freeze({
  * @typedef {{ type: 'automation', automationId: number }} AutomationCollectionTaskSource
  * @typedef {ManualCollectionTaskSource|AutomationCollectionTaskSource} CollectionTaskSource
  *
- * @typedef {object} CollectionStageResult
- * @property {'scan'|'tags'|'tagTranslations'|'metadata'|'subtitle'|'cover'} stage
- * @property {number} succeeded
- * @property {number} skipped
- * @property {number} failed
- * @property {number} pending
- *
- * @typedef {object} CollectionTaskSummary
- * @property {CollectionStageResult[]} stages
- *
  * @typedef {object} CollectionTask
  * @property {number|null} id
  * @property {CollectionTaskKind|null} kind
@@ -42,7 +32,6 @@ export const COLLECTION_TASK_SOURCE = Object.freeze({
  * @property {Array<object>} completedTasks
  * @property {Array<object>} mainLogs
  * @property {Array<object>} results
- * @property {CollectionTaskSummary|null} summary
  */
 
 /**
@@ -64,20 +53,6 @@ export const COLLECTION_TASK_SOURCE = Object.freeze({
  */
 
 const asArray = value => Array.isArray(value) ? value : []
-
-const normalizeStageResult = stage => ({
-  stage: stage.stage,
-  succeeded: Number.isSafeInteger(stage.succeeded) ? stage.succeeded : 0,
-  skipped: Number.isSafeInteger(stage.skipped) ? stage.skipped : 0,
-  failed: Number.isSafeInteger(stage.failed) ? stage.failed : 0,
-  pending: Number.isSafeInteger(stage.pending) ? stage.pending : 0
-})
-
-const normalizeCollectionTaskSummary = summary => (
-  summary && Array.isArray(summary.stages)
-    ? { stages: summary.stages.filter(Boolean).map(normalizeStageResult) }
-    : null
-)
 
 export const createCollectionTaskCounters = () => ({
   completed: 0,
@@ -105,8 +80,7 @@ export const normalizeCollectionTask = (task = {}) => ({
   failedTasks: asArray(task.failedTasks),
   completedTasks: asArray(task.completedTasks),
   mainLogs: asArray(task.mainLogs),
-  results: asArray(task.results),
-  summary: normalizeCollectionTaskSummary(task.summary)
+  results: asArray(task.results)
 })
 
 export const normalizeCollectionTaskQueue = queue => (

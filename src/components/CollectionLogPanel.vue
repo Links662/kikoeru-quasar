@@ -1,48 +1,75 @@
 <template>
-  <q-card class="collection-log-panel">
-    <q-tabs
-      v-model="viewMode"
-      align="left"
-      no-caps
-      inline-label
-      active-color="app-accent"
-      indicator-color="app-accent"
-      class="log-tabs"
-      aria-label="日志视图"
-    >
-      <q-tab name="current" icon="subject" label="运行日志" />
-      <q-tab name="history" icon="history" label="历史日志" />
-    </q-tabs>
+  <q-card class="full-height">
+    <div class="row items-center no-wrap q-pr-sm">
+      <q-tabs
+        v-model="viewMode"
+        align="left"
+        no-caps
+        inline-label
+        active-color="app-accent"
+        indicator-color="app-accent"
+        class="col q-pa-none"
+        aria-label="日志视图"
+      >
+        <q-tab name="current" icon="subject" label="运行日志" />
+        <q-tab name="history" icon="history" label="历史日志" />
+      </q-tabs>
+
+      <q-btn
+        :disable="!isHistoryView || historyLogs.length === 0"
+        :aria-label="dateButtonAriaLabel"
+        :title="dateButtonAriaLabel"
+        dense
+        flat
+        no-caps
+        class="q-px-xs text-body2 text-weight-medium"
+      >
+        <q-icon name="calendar_month" size="18px" class="q-mr-xs" />
+        <span>{{ dateButtonLabel }}</span>
+
+        <q-menu
+          v-if="isHistoryView"
+          v-model="historyCalendarOpen"
+          anchor="bottom right"
+          self="top right"
+          :offset="[0, 8]"
+          class="no-border"
+        >
+          <q-card
+            class="rounded-borders no-border no-shadow app-surface overflow-hidden"
+          >
+            <q-card-section class="q-px-md q-pt-sm q-pb-xs">
+              <div class="text-subtitle2 text-weight-medium">选择日期</div>
+            </q-card-section>
+
+            <q-separator />
+
+            <q-date
+              :key="historyCalendarDefaultMonth || 'empty'"
+              :model-value="historySelectedDate"
+              :default-year-month="historyCalendarDefaultMonth"
+              :options="isHistoryDateAvailable"
+              :events="isHistoryDateAvailable"
+              :dark="$q.dark.isActive"
+              first-day-of-week="1"
+              mask="YYYY-MM-DD"
+              color="app-accent"
+              text-color="app-accent-contrast"
+              event-color="app-accent"
+              minimal
+              flat
+              no-unset
+              class="bg-transparent no-shadow"
+              @update:model-value="selectHistoryDate"
+            />
+          </q-card>
+        </q-menu>
+      </q-btn>
+    </div>
 
     <q-separator />
 
     <template v-if="!isHistoryView">
-      <q-card-section
-        v-if="summaryStages.length > 0"
-        class="q-px-md q-py-sm"
-      >
-        <div
-          v-for="stage in summaryStages"
-          :key="stage.stage"
-          class="row items-center justify-between q-py-xs"
-        >
-          <span class="text-caption text-weight-medium">
-            {{ stageLabel(stage.stage) }}
-          </span>
-          <div class="row items-center justify-end q-gutter-xs">
-            <q-badge
-              v-for="count in summaryCounts(stage)"
-              :key="count.key"
-              outline
-              :color="count.color"
-              :label="`${count.label} ${count.value}`"
-            />
-          </div>
-        </div>
-      </q-card-section>
-
-      <q-separator />
-
       <div class="app-log-viewport bg-dark">
         <q-scroll-area
           v-if="unifiedLogs.length > 0"
@@ -52,19 +79,29 @@
             <ScannerLogList :logs="unifiedLogs" dark />
           </div>
         </q-scroll-area>
-        <LogEmptyState v-else :message="emptyMessage" />
+        <LogEmptyState v-else message="暂无运行日志" />
       </div>
     </template>
 
-    <ScannerLogHistoryPanel v-else />
+    <ScannerLogHistoryPanel
+      v-else
+      :log-text="historyLogText"
+      :loading="historyLoadingList || historyLoadingLog"
+    />
   </q-card>
 </template>
 
 <script>
+import NotifyMixin from '../mixins/Notification.js'
 import ScannerLogList from './ScannerLogList.vue'
 import ScannerLogHistoryPanel from './ScannerLogHistoryPanel.vue'
 import LogEmptyState from './LogEmptyState.vue'
-import { COLLECTION_STAGE_LABELS } from '../utils/collectionTasks'
+
+const formatLocalDate = date => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0')
+].join('-')
 
 const collectTaskLogs = tasks => (
   (Array.isArray(tasks) ? tasks : [])
@@ -98,6 +135,8 @@ const buildUnifiedLogTimeline = scan => {
 export default {
   name: 'CollectionLogPanel',
 
+  mixins: [NotifyMixin],
+
   components: {
     ScannerLogList,
     ScannerLogHistoryPanel,
@@ -113,7 +152,16 @@ export default {
 
   data () {
     return {
-      viewMode: 'current'
+      viewMode: 'current',
+      todayDate: formatLocalDate(new Date()),
+      historyLogs: [],
+      historySelectedFilename: null,
+      historyLogText: '',
+      historyCalendarOpen: false,
+      historyLoadingList: false,
+      historyLoadingLog: false,
+      historyListRequestId: 0,
+      historyLogRequestId: 0
     }
   },
 
@@ -126,59 +174,150 @@ export default {
       return buildUnifiedLogTimeline(this.currentTask)
     },
 
-    summaryStages () {
-      return this.currentTask?.summary?.stages || []
+    historySelectedLog () {
+      return this.historyLogs.find(
+        log => log.filename === this.historySelectedFilename
+      ) || null
     },
 
-    emptyMessage () {
-      return '暂无运行日志'
+    historySelectedDate () {
+      return this.historySelectedLog?.date || null
+    },
+
+    availableHistoryLogsByDate () {
+      return new Map(
+        this.historyLogs
+          .filter(log => log.date)
+          .map(log => [log.date, log])
+      )
+    },
+
+    historyCalendarDefaultMonth () {
+      const date = this.historySelectedDate || this.historyLogs[0]?.date
+      return date ? date.slice(0, 7).replace('-', '/') : undefined
+    },
+
+    dateButtonLabel () {
+      if (!this.isHistoryView) return this.todayDate
+      return this.historySelectedDate || '选择日期'
+    },
+
+    dateButtonAriaLabel () {
+      return this.isHistoryView
+        ? '选择日志日期'
+        : `运行日志日期固定为今天 ${this.todayDate}`
+    }
+  },
+
+  watch: {
+    isHistoryView (isHistory) {
+      if (isHistory) {
+        this.fetchHistoryLogs()
+      } else {
+        this.historyCalendarOpen = false
+      }
     }
   },
 
   methods: {
-    stageLabel (stage) {
-      return COLLECTION_STAGE_LABELS[stage] || stage
+    isHistoryDateAvailable (date) {
+      return this.availableHistoryLogsByDate.has(
+        date.replaceAll('/', '-')
+      )
     },
 
-    summaryCounts (stage) {
-      const successLabel = stage.stage === 'scan' ? '新增' : '成功'
-      return [
-        {
-          key: 'succeeded',
-          label: successLabel,
-          value: stage.succeeded,
-          color: 'positive'
-        },
-        {
-          key: 'skipped',
-          label: '跳过',
-          value: stage.skipped,
-          color: 'grey-7'
-        },
-        {
-          key: 'failed',
-          label: '失败',
-          value: stage.failed,
-          color: 'negative'
-        },
-        {
-          key: 'pending',
-          label: '暂停',
-          value: stage.pending,
-          color: 'warning'
+    selectHistoryDate (date) {
+      if (!date) return
+
+      const log = this.availableHistoryLogsByDate.get(
+        date.replaceAll('/', '-')
+      )
+      if (!log) return
+
+      this.historyCalendarOpen = false
+      if (log.filename !== this.historySelectedFilename) {
+        this.loadHistoryLog(log.filename)
+      }
+    },
+
+    async fetchHistoryLogs () {
+      const requestId = ++this.historyListRequestId
+      this.historyLoadingList = true
+
+      try {
+        const response = await this.$axios.get('/api/scanner/logs')
+        if (requestId !== this.historyListRequestId) return
+
+        this.historyLogs = response.data.logs || []
+        const selectedStillExists = this.historyLogs.some(
+          log => log.filename === this.historySelectedFilename
+        )
+        const nextFilename = selectedStillExists
+          ? this.historySelectedFilename
+          : (this.historyLogs[0] ? this.historyLogs[0].filename : null)
+
+        if (nextFilename !== this.historySelectedFilename) {
+          this.historySelectedFilename = nextFilename
+          this.historyLogText = ''
         }
-      ].filter(count => count.value > 0)
+        if (nextFilename) {
+          this.historyLoadingLog = true
+          await this.loadHistoryLog(nextFilename, { silent: true })
+        }
+      } catch (error) {
+        if (requestId !== this.historyListRequestId) return
+        if (error.response && error.response.status === 401) return
+        const message = error.response && error.response.data
+          ? error.response.data.error
+          : error.message
+        this.showErrNotif(message || '加载扫描日志列表失败')
+      } finally {
+        if (requestId === this.historyListRequestId) {
+          this.historyLoadingList = false
+        }
+      }
+    },
+
+    async loadHistoryLog (filename, { silent = false } = {}) {
+      if (!filename) {
+        this.historySelectedFilename = null
+        this.historyLogText = ''
+        return
+      }
+
+      const requestId = ++this.historyLogRequestId
+      if (!silent) {
+        this.historySelectedFilename = filename
+        this.historyLoadingLog = true
+      }
+
+      try {
+        const response = await this.$axios.get(
+          `/api/scanner/logs/${encodeURIComponent(filename)}`,
+          { responseType: 'text' }
+        )
+        if (
+          requestId !== this.historyLogRequestId ||
+          filename !== this.historySelectedFilename
+        ) {
+          return
+        }
+        this.historyLogText = response.data
+      } catch (error) {
+        if (requestId !== this.historyLogRequestId) return
+        if (error.response && error.response.status === 401) return
+        const message = error.response && error.response.data
+          ? error.response.data.error
+          : error.message
+        if (!silent) {
+          this.showErrNotif(message || '加载扫描日志失败')
+        }
+      } finally {
+        if (requestId === this.historyLogRequestId) {
+          this.historyLoadingLog = false
+        }
+      }
     }
   }
 }
 </script>
-
-<style lang="scss" scoped>
-.collection-log-panel {
-  height: 100%;
-}
-
-.log-tabs {
-  padding: 0;
-}
-</style>
