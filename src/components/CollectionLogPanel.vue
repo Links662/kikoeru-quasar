@@ -18,7 +18,6 @@
       <q-btn
         :disable="!isHistoryView || historyLogs.length === 0"
         :aria-label="dateButtonAriaLabel"
-        :title="dateButtonAriaLabel"
         dense
         flat
         no-caps
