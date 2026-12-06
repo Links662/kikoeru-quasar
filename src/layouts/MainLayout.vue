@@ -36,7 +36,7 @@
 
           <q-btn v-if="navOverflowItems.length" ref="navMore" flat dense rounded class="nav-btn nav-more col-auto q-ml-none q-mr-none q-px-xs text-white"
             icon="keyboard_arrow_down" aria-label="更多">
-            <q-menu anchor="bottom right" self="top right" :offset="[0, 4]">
+            <q-menu anchor="bottom right" self="top right" :offset="[0, 12]">
               <q-list dense class="nav-more-list">
                 <q-item
                   v-for="(item, index) in navOverflowItems"
