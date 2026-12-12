@@ -48,7 +48,6 @@
               :model-value="historySelectedDate"
               :default-year-month="historyCalendarDefaultMonth"
               :options="isHistoryDateAvailable"
-              :events="isHistoryDateAvailable"
               :dark="$q.dark.isActive"
               first-day-of-week="1"
               mask="YYYY-MM-DD"
