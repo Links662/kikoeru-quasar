@@ -50,7 +50,7 @@
       </q-item>
       <q-item v-if="listMode !== 'list'">
         <q-item-section>
-          <q-item-label>封面大小</q-item-label>
+          <q-item-label>卡片内容</q-item-label>
         </q-item-section>
         <q-item-section side>
           <q-btn-toggle
@@ -61,8 +61,8 @@
             toggle-color="primary"
             class="app-theme-control"
             :options="[
-              { label: '放大', value: true },
-              { label: '缩小', value: false }
+              { label: '完整', value: true },
+              { label: '简略', value: false }
             ]"
             @update:model-value="$emit('update:detailMode', $event)"
           />
@@ -70,7 +70,7 @@
       </q-item>
       <q-item v-if="listMode === 'list'">
         <q-item-section>
-          <q-item-label>显示作品标签</q-item-label>
+          <q-item-label>作品标签</q-item-label>
         </q-item-section>
         <q-item-section side>
           <q-btn-toggle
