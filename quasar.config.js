@@ -131,38 +131,89 @@ module.exports = function (/* ctx */) {
         ]
       }, // only for GenerateSW
       manifest: {
+        id: './',
         name: 'Kikoeru',
         short_name: 'Kikoeru',
         description: '用于收听 DLsite 音声作品的自托管 Web 媒体播放器。',
+        lang: 'zh-CN',
+        dir: 'ltr',
         display: 'standalone',
+        display_override: [
+          'standalone',
+          'minimal-ui'
+        ],
+        launch_handler: {
+          client_mode: 'focus-existing'
+        },
+        start_url: './',
+        scope: './',
         orientation: 'portrait',
         background_color: '#ffffff',
         theme_color: '#1976D2',
+        categories: [
+          'entertainment',
+          'music',
+          'utilities'
+        ],
+        prefer_related_applications: false,
         icons: [
           {
             src: 'icons/icon-128x128.png',
             sizes: '128x128',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'icons/icon-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'icons/icon-256x256.png',
             sizes: '256x256',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'icons/icon-384x384.png',
             sizes: '384x384',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'icons/icon-512x512.png',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
+          }
+        ],
+        shortcuts: [
+          {
+            name: '作品列表',
+            short_name: '作品',
+            description: '浏览全部音声作品',
+            url: './works',
+            icons: [
+              {
+                src: 'icons/icon-128x128.png',
+                sizes: '128x128',
+                type: 'image/png'
+              }
+            ]
+          },
+          {
+            name: '收听进度',
+            short_name: '进度',
+            description: '查看在听、听过和搁置的作品',
+            url: './progress',
+            icons: [
+              {
+                src: 'icons/icon-128x128.png',
+                sizes: '128x128',
+                type: 'image/png'
+              }
+            ]
           }
         ]
       }
