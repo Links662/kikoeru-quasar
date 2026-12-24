@@ -2,7 +2,7 @@
   <q-layout view="hHh Lpr lFf">
     <q-header class="app-dashboard-header shadow-1 text-white">
       <q-toolbar class="row no-wrap items-center">
-        <!-- 屏幕变窄时先收掉「控制台」标志，再窄到手机尺寸才让导航缩成纯图标 -->
+        <!-- 屏幕变窄时收掉「控制台」标志；移动端保留图标与两字栏目名 -->
         <q-toolbar-title shrink class="gt-md q-mr-xs">控制台</q-toolbar-title>
 
         <div class="col nav-scroll row no-wrap items-center overflow-hidden">
@@ -13,8 +13,7 @@
             dense
             class="nav-btn col-auto q-mr-xs q-px-xs text-white"
             :icon="link.icon"
-            :label="showNavLinkLabel(link) ? link.title : undefined"
-            :aria-label="showNavLinkLabel(link) ? undefined : link.title"
+            :label="link.title"
             :to="link.path"
             :exact="link.exact"
             active-class="nav-active"
@@ -43,28 +42,28 @@ export default {
     return {
       links: [
         {
-          title: '用户管理',
+          title: '用户',
           icon: 'person',
           path: '/admin/usermanage',
           primary: true,
           exact: true
         },
         {
-          title: '采集管理',
+          title: '采集',
           icon: 'youtube_searched_for',
           path: '/admin/collection',
           primary: true,
           exact: false
         },
         {
-          title: '存储管理',
+          title: '存储',
           icon: 'folder',
           path: '/admin/folders',
           primary: true,
           exact: true
         },
         {
-          title: '系统设置',
+          title: '设置',
           icon: 'settings',
           path: '/admin/advanced',
           primary: true,
@@ -72,20 +71,13 @@ export default {
         },
         
         {
-          title: '回到主页',
+          title: '首页',
           icon: 'home',
           path: '/',
           primary: true,
           exact: true
         }
       ]
-    }
-  },
-
-  computed: {
-    // 仅 xs 收成图标；sm 及以上显示文字，宽屏再显示“控制台”标题。
-    showNavLinkLabel () {
-      return () => this.$q.screen.gt.xs
     }
   },
 

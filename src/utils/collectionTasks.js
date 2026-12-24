@@ -32,15 +32,6 @@ export const COLLECTION_TASKS = Object.freeze(
   Object.values(COLLECTION_TASKS_BY_KIND)
 )
 
-export const COLLECTION_STAGE_LABELS = Object.freeze({
-  scan: '本地扫描',
-  tags: '标签扫描',
-  tagTranslations: '标签翻译补齐',
-  metadata: '元数据',
-  subtitle: '字幕',
-  cover: '封面'
-})
-
 export const getCollectionTask = kind => (
   COLLECTION_TASKS_BY_KIND[kind] || null
 )

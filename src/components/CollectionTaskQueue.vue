@@ -51,9 +51,7 @@
                   :aria-label="stopActionLabel"
                   :disable="!socketConnected"
                   @click="$emit('request-stop')"
-                >
-                  <q-tooltip>{{ stopActionLabel }}</q-tooltip>
-                </q-btn>
+                />
               </div>
             </q-item-section>
           </q-item>

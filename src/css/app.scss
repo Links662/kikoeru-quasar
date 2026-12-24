@@ -4,6 +4,7 @@
   color-scheme: light;
   --app-page-bg: #{$grey-3};
   --app-surface: white;
+  --app-main-header-bg: #{$primary};
   --app-dashboard-header-bg: #{$grey-14};
   --app-text: #{rgba(black, 0.87)};
   --app-text-secondary: #{$grey-6};
@@ -43,6 +44,7 @@ body.body--dark {
   color-scheme: dark;
   --app-page-bg: #{$dark-page};
   --app-surface: #{$dark};
+  --app-main-header-bg: var(--app-surface);
   --app-dashboard-header-bg: var(--app-surface);
   --app-text: #{rgba(white, 0.87)};
   --app-text-secondary: #{rgba(white, 0.65)};
@@ -71,10 +73,6 @@ body.body--dark {
   --app-overlay-border: #{rgba(white, 0.08)};
 }
 
-body.body--dark .app-main-header {
-  background: var(--app-surface);
-}
-
 // 深色模式不使用 Quasar 的白色阴影，改用底部高亮线区分导航栏。
 body.body--dark .q-header.shadow-1 {
   box-shadow: none;
@@ -93,6 +91,10 @@ body.body--dark .q-menu {
 
 .app-surface {
   background: var(--app-surface);
+}
+
+.app-main-header {
+  background: var(--app-main-header-bg);
 }
 
 .app-dashboard-header {

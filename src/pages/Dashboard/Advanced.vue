@@ -60,7 +60,9 @@
         <q-item>
           <q-item-section>
             <q-item-label>标签显示语言</q-item-label>
-            <q-item-label caption>全站生效，用户刷新页面后使用新的标签名称</q-item-label>
+            <q-item-label caption>
+              全站生效，作品导入和刷新时也使用此语言请求 DLsite；用户刷新页面后使用新的标签名称
+            </q-item-label>
           </q-item-section>
 
           <q-item-section side>
