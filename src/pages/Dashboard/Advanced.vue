@@ -2,61 +2,10 @@
   <q-form @submit="onSubmit">
     <q-card class="q-ma-md">
       <q-toolbar>
-        <q-toolbar-title>内容与分页</q-toolbar-title>
+        <q-toolbar-title>标签显示语言</q-toolbar-title>
       </q-toolbar>
 
       <q-list>
-        <q-item>
-          <q-item-section>
-            <q-item-label>作品列表每页数量</q-item-label>
-            <q-item-label caption>默认 12</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.pageSize"
-              aria-label="作品列表每页数量"
-              input-class="text-right"
-              class="admin-field"
-              dense
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>分类列表每页数量</q-item-label>
-            <q-item-label caption>默认 50</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.listPageSize"
-              aria-label="分类列表每页数量"
-              input-class="text-right"
-              class="admin-field"
-              dense
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>最近播放显示数量</q-item-label>
-            <q-item-label caption>默认 20</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.recentCount"
-              aria-label="最近播放显示数量"
-              input-class="text-right"
-              class="admin-field"
-              dense
-            />
-          </q-item-section>
-        </q-item>
-
         <q-item>
           <q-item-section>
             <q-item-label>标签显示语言</q-item-label>
@@ -70,50 +19,6 @@
               <q-btn-toggle v-model="config.tagLanguage" aria-label="标签显示语言" :options="tagLanguageOptions" dense
                 unelevated spread toggle-color="primary" />
             </div>
-          </q-item-section>
-        </q-item>
-      </q-list>
-    </q-card>
-
-    <q-card class="q-ma-md">
-      <q-toolbar>
-        <q-toolbar-title>播放器设置</q-toolbar-title>
-      </q-toolbar>
-
-      <q-list>
-        <q-item>
-          <q-item-section>
-            <q-item-label>后退按钮跳跃秒数</q-item-label>
-            <q-item-label caption>播放时后退按钮跳跃秒数</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.rewindSeekTime"
-              aria-label="后退按钮跳跃秒数"
-              min="1"
-              input-class="text-right"
-              class="admin-field"
-              dense
-            />
-          </q-item-section>
-        </q-item>
-
-        <q-item>
-          <q-item-section>
-            <q-item-label>前进按钮跳跃秒数</q-item-label>
-            <q-item-label caption>播放时前进按钮跳跃秒数</q-item-label>
-          </q-item-section>
-
-          <q-item-section side>
-            <q-input
-              v-model.number="config.forwardSeekTime"
-              aria-label="前进按钮跳跃秒数"
-              min="1"
-              input-class="text-right"
-              class="admin-field"
-              dense
-            />
           </q-item-section>
         </q-item>
       </q-list>

@@ -102,8 +102,19 @@
             color="app-accent"
             icon="edit"
             :label="showActionLabels ? '修改' : undefined"
+            :disable="props.row.name === 'admin'"
             :aria-label="`修改用户 ${props.row.name}`"
             @click="openEditDialog(props.row)"
+          />
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="app-accent"
+            icon="lock_reset"
+            :label="showActionLabels ? '重置密码' : undefined"
+            :aria-label="`重置用户 ${props.row.name} 的密码`"
+            @click="openResetPasswordDialog(props.row)"
           />
           <q-btn
             flat
@@ -132,7 +143,7 @@
     </q-table>
 
     <div class="text-caption app-text-secondary q-mt-sm">
-      禁用账号会立即使其登录会话失效，但会保留评语、收藏和历史记录；删除账号会一并清除这些数据，且无法恢复。
+      禁用账号会立即使其登录会话失效，但会保留评语、收藏和历史记录；删除账号会一并清除这些数据，且无法恢复。内置 admin 的用户组固定，无法修改；如需改密，请使用“重置密码”。
     </div>
   </q-page>
 
@@ -183,20 +194,22 @@
           />
 
           <q-input
+            v-if="!isEditing"
             v-model="userForm.password"
             outlined
             dense
             type="password"
-            :label="isEditing ? '新密码（留空则不修改）' : '密码'"
+            label="初始密码"
+            autocomplete="new-password"
             :rules="[validatePassword]"
             lazy-rules
           />
 
           <div v-if="isProtectedAdmin" class="text-caption app-text-secondary q-mt-sm">
-            内置 admin 的用户组固定为管理员；用户名不可修改，只能修改密码。
+            内置 admin 的用户组固定为管理员，用户名不可修改；如需改密，请在操作列使用“重置密码”。
           </div>
           <div v-else-if="isEditing" class="text-caption app-text-secondary q-mt-sm">
-            用户名创建后不可修改；用户组和密码可在此修改，密码留空则保持不变。
+            用户名创建后不可修改；用户组可在此修改。密码由用户在个人设置中修改，或使用重置密码。
           </div>
         </q-card-section>
 
@@ -251,9 +264,90 @@
       </q-card-actions>
     </q-card>
   </q-dialog>
+
+  <q-dialog v-model="resetPasswordDialog" :persistent="resetPasswordLoading">
+    <q-card class="admin-form-dialog">
+      <q-card-section class="q-pb-sm">
+        <div class="text-h6">重置密码</div>
+        <div class="text-body2 app-text-secondary q-mt-sm">
+          确定将用户“{{ resetPasswordTarget ? resetPasswordTarget.name : '' }}”的密码重置为随机密码？
+          该用户当前密码会立即失效。
+        </div>
+        <div
+          v-if="authEnabled && resetPasswordTarget && resetPasswordTarget.name === currentUserName"
+          class="text-body2 text-app-danger q-mt-sm"
+        >
+          这是当前登录账号；关闭结果对话框后需要重新登录。
+        </div>
+      </q-card-section>
+
+      <q-card-actions align="right" class="q-px-md q-pb-sm">
+        <q-btn
+          flat
+          no-caps
+          label="取消"
+          color="app-accent"
+          :disable="resetPasswordLoading"
+          v-close-popup
+        />
+        <q-btn
+          flat
+          no-caps
+          label="确认重置"
+          color="app-danger"
+          :loading="resetPasswordLoading"
+          @click="resetUserPassword"
+        />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
+
+  <q-dialog v-model="resetResultDialog" persistent @hide="handleResetResultHidden">
+    <q-card class="admin-form-dialog">
+      <q-card-section class="q-pb-sm">
+        <div class="text-h6">密码已重置</div>
+        <div class="text-body2 app-text-secondary q-mt-sm">
+          用户“{{ resetResult ? resetResult.name : '' }}”的新密码如下。请立即复制并转交；关闭后无法再次查看。
+        </div>
+
+        <q-input
+          :model-value="resetResult ? resetResult.password : ''"
+          readonly
+          outlined
+          dense
+          label="新密码"
+          aria-label="新密码"
+          class="q-mt-md"
+        />
+
+        <div v-if="resetResult && resetResult.self" class="text-body2 text-app-danger q-mt-sm">
+          你重置的是当前登录账号的密码。关闭此对话框后将退出登录，请使用新密码重新登录。
+        </div>
+      </q-card-section>
+
+      <q-card-actions align="right" class="q-px-md q-pb-sm">
+        <q-btn
+          flat
+          no-caps
+          color="app-accent"
+          icon="content_copy"
+          label="复制密码"
+          @click="copyResetPassword"
+        />
+        <q-btn
+          flat
+          no-caps
+          color="app-accent"
+          :label="resetResult && resetResult.self ? '关闭并重新登录' : '关闭'"
+          v-close-popup
+        />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
 </template>
 
 <script>
+import { copyToClipboard } from 'quasar'
 import NotifyMixin from '../../mixins/Notification.js'
 import { endSession } from '../../services/session'
 
@@ -310,7 +404,7 @@ export default {
           align: 'center',
           field: row => Number(row.disabled),
           sortable: true,
-          headerStyle: 'width: 16%'
+          headerStyle: 'width: 12%'
         },
         {
           name: 'actions',
@@ -318,7 +412,7 @@ export default {
           align: 'center',
           field: 'actions',
           sortable: false,
-          headerStyle: 'width: 49%'
+          headerStyle: 'width: 53%'
         }
       ],
       groupOptions: USER_GROUPS,
@@ -333,7 +427,12 @@ export default {
       savingUser: false,
       deleteDialog: false,
       deletingUser: null,
-      deletingUserLoading: false
+      deletingUserLoading: false,
+      resetPasswordDialog: false,
+      resetPasswordTarget: null,
+      resetPasswordLoading: false,
+      resetResultDialog: false,
+      resetResult: null
     }
   },
 
@@ -348,9 +447,17 @@ export default {
 
     editHasChanges () {
       if (!this.editingUser) return false
-      const groupChanged = !this.isProtectedAdmin &&
+      return !this.isProtectedAdmin &&
         this.userForm.group !== this.editingUser.group
-      return groupChanged || Boolean(this.userForm.password)
+    },
+
+    currentUserName () {
+      return this.$store.state.User.name
+    },
+
+    // 关闭认证时没有真正的登录会话，接口返回的 self 恒为 false，这里也不提示“当前账号”。
+    authEnabled () {
+      return this.$store.state.User.auth === true
     },
 
     enabledUserCount () {
@@ -410,13 +517,20 @@ export default {
     },
 
     validatePassword (password) {
-      if (this.isEditing && !password) return true
       return Boolean(password && password.length >= 5) || '密码长度至少为 5'
     },
 
     showRequestError (error, fallback = '操作失败') {
       if (!error.response) {
         this.showErrNotif(error.message || fallback)
+        return
+      }
+      if (error.response.status === 401) {
+        if (endSession(this)) {
+          this.showWarnNotif(
+            (error.response.data && error.response.data.error) || '登录状态已失效，请重新登录'
+          )
+        }
         return
       }
 
@@ -478,21 +592,19 @@ export default {
       this.savingUser = true
       try {
         if (this.isEditing) {
+          // 编辑只允许改用户组；密码由用户自己在个人设置中修改，或走重置密码。
           const update = {
             name: this.userForm.name
           }
           if (!this.isProtectedAdmin) update.group = this.userForm.group
-          if (this.userForm.password) {
-            update.newPassword = this.userForm.password
-          }
 
           const response = await this.$axios.put('/api/credentials/user', update)
 
           this.dismissUserDialog()
           this.showSuccNotif('用户信息已修改')
 
-          // 修改自己的密码或权限后，原会话不再沿用。
-          if (response.data.self && (response.data.passwordChanged || response.data.groupChanged)) {
+          // 修改自己的用户组后，原会话的权限不再有效。
+          if (response.data.self && response.data.groupChanged) {
             endSession(this)
           } else {
             this.requestUsers()
@@ -513,6 +625,65 @@ export default {
       } finally {
         this.savingUser = false
       }
+    },
+
+    openResetPasswordDialog (user) {
+      this.resetPasswordTarget = user
+      this.resetPasswordDialog = true
+    },
+
+    async resetUserPassword () {
+      if (this.resetPasswordLoading || !this.resetPasswordTarget) return
+
+      const user = this.resetPasswordTarget
+      this.resetPasswordLoading = true
+      try {
+        const response = await this.$axios.post('/api/credentials/user/reset-password', {
+          name: user.name
+        })
+        const data = response.data || {}
+
+        this.resetPasswordDialog = false
+        this.resetResult = {
+          name: user.name,
+          password: data.password || '',
+          self: data.self === true
+        }
+        this.resetResultDialog = true
+        this.showSuccNotif(`已重置用户 ${user.name} 的密码`)
+      } catch (error) {
+        this.showRequestError(error, '重置密码失败')
+      } finally {
+        this.resetPasswordLoading = false
+      }
+    },
+
+    copyResetPassword () {
+      const password = this.resetResult && this.resetResult.password
+      if (!password) {
+        this.showErrNotif('没有可复制的密码')
+        return
+      }
+
+      copyToClipboard(password)
+        .then(() => this.showSuccNotif('密码已复制'))
+        .catch(() => this.showErrNotif('复制失败，请手动选择密码复制'))
+    },
+
+    // 关闭结果对话框后：重置的是自己则结束会话并要求重新登录，否则刷新用户列表。
+    handleResetResultHidden () {
+      const result = this.resetResult
+      this.resetResult = null
+
+      if (result && result.self === true) {
+        const wasLoggedIn = endSession(this)
+        if (wasLoggedIn) {
+          this.showWarnNotif('当前账号密码已重置，请使用新密码重新登录')
+        }
+        return
+      }
+
+      this.requestUsers()
     },
 
     openDeleteDialog (user) {
@@ -552,10 +723,7 @@ export default {
         const response = await this.$axios.get('/api/credentials/users')
         this.users = response.data.users
       } catch (error) {
-        // 401 由全局会话边界统一处理。
-        if (!error.response || error.response.status !== 401) {
-          this.showRequestError(error, '加载用户失败')
-        }
+        this.showRequestError(error, '加载用户失败')
       } finally {
         this.tableLoading = false
       }

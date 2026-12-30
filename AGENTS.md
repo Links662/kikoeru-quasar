@@ -76,7 +76,7 @@ npm run build
 
 | 模块 | 主要内容 |
 | --- | --- |
-| `User` | `auth`、`name`、`group` |
+| `User` | `auth`、`name`、`group`、`settings`（个人设置，每账号一份） |
 | `AudioPlayer` | 队列、当前曲目/作品、播放意图、进度、歌词、睡眠定时器 |
 | `WorkPanel` | 当前详情作品 ID、面板宽度 |
 
@@ -92,7 +92,7 @@ npm run build
 
 ## 路由与页面
 
-- 主站路由：`/works`、`/circles`、`/tags`、`/vas`、`/progress`、`/login`。
+- 主站路由：`/works`、`/circles`、`/tags`、`/vas`、`/progress`、`/settings`（个人设置，所有用户可访问）、`/login`。
 - 管理路由：`/admin`（默认重定向到任务运行页）、`/admin/collection/run`、`/admin/collection/automations`、`/admin/collection/settings`、`/admin/folders`、`/admin/advanced`、`/admin/usermanage`；旧 `/admin/scanner` 重定向到任务运行页。
 - 作品详情不是独立页面。访问 `/work/:id` 时，路由守卫打开 `WorkPanel`：
   - 应用内跳转取消原导航，只打开左侧/移动端面板；
@@ -130,6 +130,7 @@ npm run build
   - 清空 token 和 Axios 头；
   - 关闭 Socket；
   - 跳转 `/login`。
+- 个人设置页 `/settings` 提供每账号的内容/分页、播放器设置与修改密码；修改密码成功后走 `endSession(vm)`。管理员在用户管理页只能把密码重置为随机字符串，不能再直接改密。
 - `endSession()` 返回调用前是否仍处于登录状态，用于避免 Socket 断开与 HTTP 401 同时到达时重复提示。
 - 管理后台 Socket 在 `DashboardLayout.created()` 中把 token 写入 handshake query 后连接。`connect_error` 或服务端主动断开 `io server disconnect` 时按现有逻辑退回登录。
 - 路由里的 `meta.auth` 目前没有全局认证守卫强制生效；不要假设未登录用户一定无法进入页面，实际边界是 API 401 和 Socket 鉴权错误。

@@ -5,6 +5,7 @@ import Works from 'pages/Works'
 import List from 'pages/List'
 import Login from 'pages/Login'
 import Favourites from 'pages/Favourites'
+import UserSettings from 'pages/UserSettings'
 
 import Folders from 'pages/Dashboard/Folders'
 import Advanced from 'pages/Dashboard/Advanced'
@@ -94,6 +95,11 @@ const routes = [
       {
         path: 'progress',
         component: Favourites
+      },
+      {
+        path: 'settings',
+        name: 'settings',
+        component: UserSettings
       },
     ],
     meta: {
