@@ -1,8 +1,8 @@
 <template>
-  <q-page class="q-px-md q-pt-md q-pb-lg">
+  <q-page class="q-px-md q-pt-md q-pb-md">
     <div class="text-h5 text-weight-regular">个人设置</div>
     <div class="text-caption app-text-secondary q-mt-xs q-mb-md">
-      这些设置仅对当前账号生效，不同账号可以分别配置。
+      <template v-if="userName">当前账号：{{ userName }}。 </template>这些设置仅对当前账号生效，不同账号可以分别配置。
     </div>
 
     <q-banner v-if="settingsLoadError" class="bg-warning text-dark q-mb-md" dense>
@@ -20,7 +20,7 @@
     </q-banner>
 
     <q-form @submit="saveSettings">
-      <q-card class="q-mb-md">
+      <q-card flat bordered class="q-mb-md">
         <q-toolbar>
           <q-toolbar-title>内容与分页</q-toolbar-title>
         </q-toolbar>
@@ -51,10 +51,8 @@
           </q-item>
         </q-list>
 
-        <q-inner-loading :showing="loadingSettings" label="正在加载设置…" />
-      </q-card>
+        <q-separator />
 
-      <q-card class="q-mb-md">
         <q-toolbar>
           <q-toolbar-title>播放器设置</q-toolbar-title>
         </q-toolbar>
@@ -101,12 +99,12 @@
       </div>
     </q-form>
 
-    <q-card v-if="authEnabled">
-      <q-toolbar>
-        <q-toolbar-title>修改密码</q-toolbar-title>
-      </q-toolbar>
+    <q-form v-if="authEnabled" @submit="changePassword">
+      <q-card flat bordered class="q-mb-md">
+        <q-toolbar>
+          <q-toolbar-title>修改密码</q-toolbar-title>
+        </q-toolbar>
 
-      <q-form @submit="changePassword">
         <q-card-section class="q-pt-none">
           <div class="text-caption app-text-secondary">
             修改成功后会自动退出登录，请使用新密码重新登录。
@@ -156,19 +154,19 @@
             </div>
           </div>
         </q-card-section>
+      </q-card>
 
-        <q-card-actions align="right" class="q-px-md q-pb-md q-pt-none">
-          <q-btn
-            flat
-            no-caps
-            color="app-accent"
-            label="修改密码"
-            type="submit"
-            :loading="changingPassword"
-          />
-        </q-card-actions>
-      </q-form>
-    </q-card>
+      <div class="row justify-end q-mb-md">
+        <q-btn
+          unelevated
+          no-caps
+          color="primary"
+          label="修改密码"
+          type="submit"
+          :loading="changingPassword"
+        />
+      </div>
+    </q-form>
   </q-page>
 </template>
 
@@ -244,7 +242,8 @@ export default {
 
   computed: {
     ...mapState('User', {
-      authEnabled: 'auth'
+      authEnabled: 'auth',
+      userName: 'name'
     })
   },
 

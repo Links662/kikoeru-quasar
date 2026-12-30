@@ -356,8 +356,7 @@ export default {
         {
           title: '个人设置',
           icon: 'manage_accounts',
-          path: '/settings',
-          showLabel: true
+          path: '/settings'
         },
         {
           title: '控制台',
@@ -394,10 +393,7 @@ export default {
     },
 
     showNavItemLabel () {
-      // 次要入口默认只显示图标；个人设置是普通用户也要找到的页面，
-      // 从 md 起显示文字，sm 及以下仍只显示图标，给导航栏留出宽度。
-      return (item) => item.primary === true ||
-        (item.showLabel === true && this.$q.screen.gt.sm === true)
+      return (item) => item.primary === true
     },
 
     // 播放器卡片是否正在展开显示
