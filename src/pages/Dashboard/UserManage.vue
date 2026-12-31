@@ -209,7 +209,7 @@
             内置 admin 的用户组固定为管理员，用户名不可修改；如需改密，请在操作列使用“重置密码”。
           </div>
           <div v-else-if="isEditing" class="text-caption app-text-secondary q-mt-sm">
-            用户名创建后不可修改；用户组可在此修改。密码由用户在个人设置中修改，或使用重置密码。
+            用户名创建后不可修改；用户组可在此修改。密码由用户在头像菜单的“修改密码”中修改，或使用重置密码。
           </div>
         </q-card-section>
 
@@ -592,7 +592,7 @@ export default {
       this.savingUser = true
       try {
         if (this.isEditing) {
-          // 编辑只允许改用户组；密码由用户自己在个人设置中修改，或走重置密码。
+          // 编辑只允许改用户组；密码由用户自己在“修改密码”中修改，或走重置密码。
           const update = {
             name: this.userForm.name
           }

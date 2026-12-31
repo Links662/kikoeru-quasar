@@ -6,6 +6,43 @@
         全站配置；部分更改需要重启程序后生效。
       </div>
 
+      <q-card
+        v-for="group in parameterGroups"
+        :key="group.key"
+        flat
+        bordered
+        class="q-mb-md"
+      >
+        <q-toolbar>
+          <q-toolbar-title>{{ group.title }}</q-toolbar-title>
+        </q-toolbar>
+
+        <q-list>
+          <q-item v-for="field in group.fields" :key="field.key">
+            <q-item-section>
+              <q-item-label>{{ field.label }}</q-item-label>
+              <q-item-label caption>{{ field.caption }}</q-item-label>
+            </q-item-section>
+
+            <q-item-section side>
+              <q-input
+                v-model.number="config[field.key]"
+                :aria-label="field.label"
+                type="number"
+                :min="field.min"
+                :max="field.max"
+                step="1"
+                input-class="text-right"
+                class="admin-field"
+                :rules="[value => validateParameter(field, value)]"
+                lazy-rules
+                dense
+              />
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
+
       <q-card flat bordered class="q-mb-md">
         <q-toolbar>
           <q-toolbar-title>标签显示语言</q-toolbar-title>
@@ -148,6 +185,55 @@ export default {
     return {
       config: {},
       loading: false,
+      parameterGroups: [
+        {
+          key: 'content',
+          title: '内容与分页',
+          fields: [
+            {
+              key: 'pageSize',
+              label: '作品列表每页数量',
+              caption: '默认 12，可填 1–100',
+              min: 1,
+              max: 100
+            },
+            {
+              key: 'listPageSize',
+              label: '分类列表每页数量',
+              caption: '默认 50，可填 1–200',
+              min: 1,
+              max: 200
+            },
+            {
+              key: 'recentCount',
+              label: '最近播放显示数量',
+              caption: '默认 20，可填 1–100',
+              min: 1,
+              max: 100
+            }
+          ]
+        },
+        {
+          key: 'player',
+          title: '播放器设置',
+          fields: [
+            {
+              key: 'rewindSeekTime',
+              label: '后退按钮跳跃秒数',
+              caption: '默认 5，可填 1–60',
+              min: 1,
+              max: 60
+            },
+            {
+              key: 'forwardSeekTime',
+              label: '前进按钮跳跃秒数',
+              caption: '默认 30，可填 1–300',
+              min: 1,
+              max: 300
+            }
+          ]
+        }
+      ],
       tagLanguageOptions: [
         { label: '日文', value: 'ja-jp' },
         { label: '简中', value: 'zh-cn' },
@@ -172,6 +258,17 @@ export default {
             this.showErrNotif(error.message || error)
           }
         })
+    },
+
+    validateParameter (field, value) {
+      const number = Number(value)
+      if (value === '' || value === null || value === undefined || !Number.isInteger(number)) {
+        return `${field.label}必须填写整数`
+      }
+      if (number < field.min || number > field.max) {
+        return `${field.label}范围为 ${field.min} 到 ${field.max}`
+      }
+      return true
     },
 
     onSubmit () {

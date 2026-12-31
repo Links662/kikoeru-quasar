@@ -60,11 +60,11 @@
         <q-separator />
 
         <q-list>
-          <q-item clickable v-ripple @click="openSettings">
+          <q-item clickable v-ripple @click="openPassword">
             <q-item-section avatar>
-              <q-icon name="manage_accounts" />
+              <q-icon name="vpn_key" />
             </q-item-section>
-            <q-item-section>个人设置</q-item-section>
+            <q-item-section>修改密码</q-item-section>
             <q-item-section side>
               <q-icon name="chevron_right" aria-hidden="true" />
             </q-item-section>
@@ -130,7 +130,7 @@ export default {
     'toggle-nsfw',
     'toggle-theme',
     'auto-theme',
-    'open-settings',
+    'open-password',
     'logout'
   ],
 
@@ -190,8 +190,8 @@ export default {
       this.menuOpen = false
     },
 
-    openSettings () {
-      this.pendingAction = 'settings'
+    openPassword () {
+      this.pendingAction = 'password'
       this.menuOpen = false
     },
 
@@ -209,7 +209,7 @@ export default {
     runPendingAction () {
       const action = this.pendingAction
       this.pendingAction = null
-      if (action === 'settings') this.$emit('open-settings')
+      if (action === 'password') this.$emit('open-password')
       if (action === 'logout') this.$emit('logout')
     }
   }

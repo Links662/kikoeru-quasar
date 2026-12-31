@@ -45,7 +45,7 @@
           @toggle-nsfw="toggleNsfwMode"
           @toggle-theme="toggleThemeMode"
           @auto-theme="activateThemeAutoMode"
-          @open-settings="settingsOpen = true"
+          @open-password="passwordOpen = true"
           @logout="confirm = true"
         />
 
@@ -95,7 +95,7 @@
     </q-dialog>
 
     <SleepMode v-model="showTimer" />
-    <UserSettingsDialog v-model="settingsOpen" />
+    <ChangePasswordDialog v-model="passwordOpen" :auth-enabled="authEnabled" />
 
     <!-- 作品详情面板（桌面端）：从左侧滑出并顶开内容，右侧作品列表仍可滚动 -->
     <q-drawer
@@ -148,7 +148,7 @@ import PlayerBar from 'components/PlayerBar'
 import AudioPlayer from 'components/AudioPlayer'
 import SleepMode from 'components/SleepMode'
 import UserMenu from 'components/UserMenu'
-import UserSettingsDialog from 'components/UserSettingsDialog'
+import ChangePasswordDialog from 'components/ChangePasswordDialog'
 import WorkPanel from 'components/WorkPanel'
 import NotifyMixin from '../mixins/Notification.js'
 import { audioEngine } from '../services/AudioEngine'
@@ -167,7 +167,7 @@ export default {
     AudioPlayer,
     SleepMode,
     UserMenu,
-    UserSettingsDialog,
+    ChangePasswordDialog,
     WorkPanel
   },
 
@@ -175,7 +175,7 @@ export default {
     return {
       confirm: false,
       showTimer: false,
-      settingsOpen: false,
+      passwordOpen: false,
       headerHeight: 0,
       footerHeight: 0,
       chromeObserver: null,
@@ -218,17 +218,17 @@ export default {
       }
     },
 
-    // 兼容旧 /settings 链接：路由会重定向到 /works?settings=1，
-    // 这里打开个人设置对话框并把参数从地址栏清掉。
-    '$route.query.settings' (value) {
-      if (value === '1') this.openSettingsFromQuery()
+    // 兼容旧 /settings 链接：路由会重定向到 /works?password=1，
+    // 这里打开修改密码对话框并把参数从地址栏清掉。
+    '$route.query.password' (value) {
+      if (value === '1') this.openPasswordFromQuery()
     },
 
     // 弹窗打开时切到别的页面（包括浏览器后退）就收起，避免页面变了弹窗还盖着。
-    // 从 /settings 重定向过来的那次跳转带 settings=1，不能在这里关掉。
+    // 从 /settings 重定向过来的那次跳转带 password=1，不能在这里关掉。
     '$route.path' (to, from) {
-      if (to === from || this.$route.query.settings === '1') return
-      this.settingsOpen = false
+      if (to === from || this.$route.query.password === '1') return
+      this.passwordOpen = false
     },
   },
 
@@ -262,7 +262,7 @@ export default {
     // 放在 mounted 里也能用：封面在本布局的 router-view 里渲染，
     // 这里挂类不晚于首屏封面出现
     this.readNsfwMode();
-    this.openSettingsFromQuery();
+    this.openPasswordFromQuery();
 
     window.addEventListener('resize', this.measureChrome);
     window.addEventListener('keydown', this.handlePanelKeyEvent);
@@ -322,7 +322,7 @@ export default {
       return this.$q.dark.mode === 'auto'
     },
 
-    // 顶部导航只保留业务入口和播放定时；个人设置、控制台、退出登录
+    // 顶部导航只保留业务入口和播放定时；修改密码、控制台、退出登录
     // 以及封面打码、深色模式都收进了头像菜单。
     navItems () {
       return [
@@ -538,13 +538,13 @@ export default {
       this.showSuccNotif('已进入跟随系统模式')
     },
 
-    // 从 /settings 重定向过来时打开对话框，并移除地址栏里的临时参数。
-    openSettingsFromQuery () {
-      if (this.$route.query.settings !== '1') return
+    // 从 /settings 重定向过来时打开修改密码对话框，并移除地址栏里的临时参数。
+    openPasswordFromQuery () {
+      if (this.$route.query.password !== '1') return
 
-      this.settingsOpen = true
+      this.passwordOpen = true
       const query = { ...this.$route.query }
-      delete query.settings
+      delete query.password
       ignoreNavigationFailure(this.$router.replace({ path: this.$route.path, query }))
     },
 

@@ -96,10 +96,10 @@ const routes = [
         component: Favourites
       },
       {
-        // 个人设置现在以头像菜单中的对话框打开；保留下来的旧链接
-        // 跳到作品页，由 MainLayout 识别参数并自动打开对话框。
+        // 原个人设置入口已改为「修改密码」；保留下来的旧链接
+        // 跳到作品页，由 MainLayout 识别参数并自动打开修改密码对话框。
         path: 'settings',
-        redirect: { path: '/works', query: { settings: '1' } }
+        redirect: { path: '/works', query: { password: '1' } }
       },
     ],
     meta: {

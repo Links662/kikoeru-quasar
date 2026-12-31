@@ -76,7 +76,7 @@ npm run build
 
 | 模块 | 主要内容 |
 | --- | --- |
-| `User` | `auth`、`name`、`group`、`settings`（个人设置，每账号一份） |
+| `User` | `auth`、`name`、`group` |
 | `AudioPlayer` | 队列、当前曲目/作品、播放意图、进度、歌词、睡眠定时器 |
 | `WorkPanel` | 当前详情作品 ID、面板宽度 |
 
@@ -92,7 +92,7 @@ npm run build
 
 ## 路由与页面
 
-- 主站路由：`/works`、`/circles`、`/tags`、`/vas`、`/progress`、`/login`。旧的 `/settings` 链接会重定向到 `/works?settings=1`，自动打开个人设置对话框。
+- 主站路由：`/works`、`/circles`、`/tags`、`/vas`、`/progress`、`/login`。旧的 `/settings` 链接会重定向到 `/works?password=1`，自动打开修改密码对话框。
 - 管理路由：`/admin`（默认重定向到任务运行页）、`/admin/collection/run`、`/admin/collection/automations`、`/admin/collection/settings`、`/admin/folders`、`/admin/advanced`、`/admin/usermanage`；旧 `/admin/scanner` 重定向到任务运行页。
 - 作品详情不是独立页面。访问 `/work/:id` 时，路由守卫打开 `WorkPanel`：
   - 应用内跳转取消原导航，只打开左侧/移动端面板；
@@ -130,7 +130,8 @@ npm run build
   - 清空 token 和 Axios 头；
   - 关闭 Socket；
   - 跳转 `/login`。
-- 个人设置通过头像菜单中的 `UserSettingsDialog` 对话框打开，提供每账号的内容/分页、播放器设置与修改密码；修改密码成功后走 `endSession(vm)`。管理员在用户管理页只能把密码重置为随机字符串，不能再直接改密。
+- 头像菜单里的「修改密码」通过 `ChangePasswordDialog` 打开，只修改当前账号密码（`PUT /api/credentials/password`）；成功后走 `endSession(vm)`。未启用用户验证时入口仍显示，对话框只显示说明、不显示密码表单。管理员在用户管理页只能把密码重置为随机字符串，不能再直接改密。
+- 内容/分页（`pageSize`、`listPageSize`、`recentCount`）和播放器跳跃秒数（`rewindSeekTime`、`forwardSeekTime`）是全局设置，只在 `/admin/advanced` 编辑（`/api/config/admin`）；播放器秒数由 `/api/config/shared` 提供给主布局。作品、分类列表的分页值以后端响应里的 `pagination.pageSize` 为准，`Works` 不再监听个人设置。
 - `endSession()` 返回调用前是否仍处于登录状态，用于避免 Socket 断开与 HTTP 401 同时到达时重复提示。
 - 管理后台 Socket 在 `DashboardLayout.created()` 中把 token 写入 handshake query 后连接。`connect_error` 或服务端主动断开 `io server disconnect` 时按现有逻辑退回登录。
 - 路由里的 `meta.auth` 目前没有全局认证守卫强制生效；不要假设未登录用户一定无法进入页面，实际边界是 API 401 和 Socket 鉴权错误。
@@ -158,8 +159,8 @@ npm run build
   - 普通文字、RJ 号和发售日不应被模糊。
 - 移动端详情面板覆盖内容区，桌面端使用左侧抽屉；两者状态都来自 `WorkPanel`。
 - 移动端详情面板和展开播放器会互相遮挡，保持现有“后打开者优先、另一方收起”的行为。
-- 顶部导航只保留业务入口（音声、进度、分类）和播放定时；个人设置、控制台、退出登录以及封面打码、深色模式都在头像菜单 `UserMenu` 中。顶部导航高度保持 50px，不要因为头像或新增按钮把导航栏撑高。
-- 头像菜单上半区是「封面打码 / 深色模式」两个无边框的横向快捷按钮（图标在左、文字在右，不显示状态文字）；深色模式单击切换浅/深、长按进入跟随系统，封面打码没有长按动作。当前状态通过按钮高亮表示，不可见状态写在 `aria-label` 中。快捷按钮点击后菜单保持展开，导航和退出登录会先收起菜单。
+- 顶部导航只保留业务入口（音声、进度、分类）和播放定时；修改密码、控制台、退出登录以及封面打码、深色模式都在头像菜单 `UserMenu` 中。顶部导航高度保持 50px，不要因为头像或新增按钮把导航栏撑高。
+- 头像菜单上半区是「封面打码 / 深色模式」两个无边框的横向快捷按钮（图标在左、文字在右，不显示状态文字）；深色模式单击切换浅/深、长按进入跟随系统，封面打码没有长按动作。当前状态通过按钮高亮表示，不可见状态写在 `aria-label` 中。快捷按钮点击后菜单保持展开，导航、修改密码和退出登录会先收起菜单。
 - 头像菜单里的「控制台」只对用户组为 `administrator` 的账号展示；普通用户看不到入口。
 
 ## 本地持久化键

@@ -7,10 +7,6 @@ const mutations = {
   SET_AUTH (state, flag) {
     state.auth = flag
   },
-
-  SET_SETTINGS (state, settings) {
-    state.settings = { ...state.settings, ...(settings || {}) }
-  }
 }
 
 export default mutations

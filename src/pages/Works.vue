@@ -185,7 +185,6 @@ import {
   setWorkKeywordResult
 } from '../utils/workQuery'
 import { ignoreNavigationFailure } from '../utils/navigation'
-import { isValidUserSetting } from '../utils/userSettings'
 
 const SORT_OPTIONS = [
   {
@@ -351,10 +350,6 @@ export default {
       panelWidth: 'panelWidth'
     }),
 
-    ...mapState('User', {
-      userSettings: 'settings'
-    }),
-
     workConditions () {
       return readWorkConditions(this.$route.query)
     },
@@ -467,22 +462,6 @@ export default {
 
     isNarrowScreen () {
       this.settingsOpen = false
-    },
-
-    // 个人设置里改了每页数量：Works 被 keep-alive 缓存，不会重新挂载，
-    // 因此在这里监听个人设置并立即按新数量从第一页重新取列表。
-    'userSettings.pageSize' (value) {
-      if (!isValidUserSetting('pageSize', value)) return
-
-      const next = Number(value)
-      if (next === this.pagination.pageSize) return
-
-      this.pagination.pageSize = next
-      if (this.pagination.currentPage !== 1) {
-        this.pagination.currentPage = 1
-        return
-      }
-      this.requestWorksQueue()
     },
 
     conditionRequestKey: {
@@ -784,7 +763,7 @@ export default {
     reset () {
       this.refreshPageTitle()
       this.refreshConditionLabels()
-      // pageSize 由个人设置决定，不在筛选/排序重置时改回默认值。
+      // pageSize 由全局设置决定，后端会在分页响应里返回当前值。
       if (this.pagination.currentPage !== 1) {
         this.pagination.currentPage = 1
         return
