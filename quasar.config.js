@@ -130,6 +130,52 @@ module.exports = function (/* ctx */) {
           /\/media\/.*$/
         ]
       }, // only for GenerateSW
+
+      // Quasar 默认的 metaVariables 仍指向已删除的 icons/apple-icon-*、
+      // icons/safari-pinned-tab.svg 与 icons/ms-icon-144x144.png；这里显式
+      // 输出 PWA 需要的标签，避免构建出的 index.html 引用旧静态资源。
+      // apple-touch-icon 与 theme-color 已由 index.template.html 提供。
+      metaVariablesFn (manifest) {
+        return [
+          {
+            tagName: 'meta',
+            attributes: { name: 'mobile-web-app-capable', content: 'yes' }
+          },
+          {
+            tagName: 'meta',
+            attributes: { name: 'apple-mobile-web-app-capable', content: 'yes' }
+          },
+          {
+            tagName: 'meta',
+            attributes: {
+              name: 'apple-mobile-web-app-status-bar-style',
+              content: 'default'
+            }
+          },
+          {
+            tagName: 'meta',
+            attributes: {
+              name: 'apple-mobile-web-app-title',
+              content: manifest.name
+            }
+          },
+          {
+            tagName: 'meta',
+            attributes: {
+              name: 'msapplication-TileImage',
+              content: '/icon-192x192.png'
+            }
+          },
+          {
+            tagName: 'meta',
+            attributes: {
+              name: 'msapplication-TileColor',
+              content: manifest.theme_color
+            }
+          }
+        ]
+      },
+
       manifest: {
         id: './',
         name: 'Kikoeru',
@@ -158,31 +204,13 @@ module.exports = function (/* ctx */) {
         prefer_related_applications: false,
         icons: [
           {
-            src: 'icons/icon-128x128.png',
-            sizes: '128x128',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: 'icons/icon-192x192.png',
+            src: 'icon-192x192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: 'icons/icon-256x256.png',
-            sizes: '256x256',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: 'icons/icon-384x384.png',
-            sizes: '384x384',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: 'icons/icon-512x512.png',
+            src: 'icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'
@@ -196,8 +224,8 @@ module.exports = function (/* ctx */) {
             url: './works',
             icons: [
               {
-                src: 'icons/icon-128x128.png',
-                sizes: '128x128',
+                src: 'icon-192x192.png',
+                sizes: '192x192',
                 type: 'image/png'
               }
             ]
@@ -209,8 +237,8 @@ module.exports = function (/* ctx */) {
             url: './progress',
             icons: [
               {
-                src: 'icons/icon-128x128.png',
-                sizes: '128x128',
+                src: 'icon-192x192.png',
+                sizes: '192x192',
                 type: 'image/png'
               }
             ]

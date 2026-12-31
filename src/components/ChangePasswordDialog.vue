@@ -28,7 +28,7 @@
         <q-separator />
         <q-card-section class="q-px-md q-py-md">
           <q-form @submit="changePassword">
-            <div class="row q-col-gutter-md">
+            <div class="row q-col-gutter-sm">
               <div class="col-12 col-md-4">
                 <q-input
                   v-model="passwordForm.currentPassword"

@@ -2,7 +2,9 @@
   <q-btn
     flat
     dense
-    round
+    rounded
+    no-caps
+    no-wrap
     class="user-menu-trigger"
     :aria-label="triggerLabel"
     aria-haspopup="dialog"
@@ -19,13 +21,26 @@
       {{ userInitial }}
     </q-avatar>
     <q-icon v-else name="person" size="22px" class="text-white" aria-hidden="true" />
+    <span
+      v-if="userName"
+      class="user-menu-trigger__name gt-xs ellipsis q-ml-sm text-white text-weight-medium"
+    >
+      {{ userName }}
+    </span>
+    <q-icon
+      name="expand_more"
+      size="18px"
+      class="q-ml-xs text-white"
+      :class="{ 'rotate-180': menuOpen }"
+      aria-hidden="true"
+    />
 
     <q-menu
       v-model="menuOpen"
       class="user-menu"
       anchor="bottom right"
       self="top right"
-      :offset="[0, 8]"
+      :offset="[0, 16]"
       :auto-close="false"
       role="dialog"
       aria-label="用户菜单"
@@ -34,10 +49,12 @@
     >
       <q-card flat class="user-menu__card app-surface app-text">
         <q-card-section class="q-pa-md">
-          <div class="text-caption app-text-secondary q-mb-sm">快捷控制</div>
-
           <div class="row q-col-gutter-sm">
-            <div v-for="tile in quickTiles" :key="tile.key" class="col-6">
+            <div
+              v-for="tile in quickTiles"
+              :key="tile.key"
+              :class="tile.fullWidth ? 'col-12' : 'col-6'"
+            >
               <q-btn
                 class="user-quick-tile full-width"
                 unelevated
@@ -123,6 +140,14 @@ export default {
     themeAuto: {
       type: Boolean,
       default: false
+    },
+    sleepMode: {
+      type: Boolean,
+      default: false
+    },
+    sleepTime: {
+      type: String,
+      default: ''
     }
   },
 
@@ -130,6 +155,7 @@ export default {
     'toggle-nsfw',
     'toggle-theme',
     'auto-theme',
+    'open-sleep',
     'open-password',
     'logout'
   ],
@@ -152,14 +178,19 @@ export default {
       return this.userName ? `打开 ${this.userName} 的用户菜单` : '打开用户菜单'
     },
 
-    themeState () {
+    themeLabel () {
       if (this.themeAuto) return '跟随系统'
-      return this.isDark ? '深色' : '浅色'
+      return this.isDark ? '深色模式' : '浅色模式'
+    },
+
+    sleepLabel () {
+      if (this.sleepMode && this.sleepTime) return `播放定时 · ${this.sleepTime}`
+      return '播放定时'
     },
 
     quickTiles () {
       const coverState = this.nsfwMode ? '已开启' : '已关闭'
-      const themeState = this.themeState
+      const themeLabel = this.themeLabel
 
       return [
         {
@@ -174,12 +205,23 @@ export default {
         {
           key: 'theme',
           icon: this.isDark ? 'dark_mode' : 'light_mode',
-          label: '深色模式',
+          label: themeLabel,
           active: this.isDark,
           pressed: this.isDark,
-          ariaLabel: `深色模式，当前${themeState}`,
+          ariaLabel: themeLabel,
           action: () => this.$emit('toggle-theme'),
           holdAction: () => this.$emit('auto-theme')
+        },
+        {
+          key: 'sleep',
+          icon: 'schedule',
+          label: this.sleepLabel,
+          active: this.sleepMode,
+          fullWidth: true,
+          ariaLabel: this.sleepMode
+            ? `播放定时，已开启${this.sleepTime ? ` · ${this.sleepTime}` : ''}`
+            : '播放定时，未开启',
+          action: () => this.openSleep()
         }
       ]
     }
@@ -187,6 +229,11 @@ export default {
 
   methods: {
     closeMenu () {
+      this.menuOpen = false
+    },
+
+    openSleep () {
+      this.pendingAction = 'sleep'
       this.menuOpen = false
     },
 
@@ -209,6 +256,7 @@ export default {
     runPendingAction () {
       const action = this.pendingAction
       this.pendingAction = null
+      if (action === 'sleep') this.$emit('open-sleep')
       if (action === 'password') this.$emit('open-password')
       if (action === 'logout') this.$emit('logout')
     }
@@ -217,6 +265,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+// Quasar 没有在弹性布局中限制文本最大宽度的工具类；配合 ellipsis 防止长用户名挤压导航。
+.user-menu-trigger__name {
+  max-width: 10rem;
+}
+
 // QMenu 会被 teleport 到 body，Vue 不会把本组件的 scoped data-v 属性加到
 // q-menu 根节点上；宽度、圆角和按钮样式必须用 :global 才能命中。
 // 之前 .user-menu[data-v-xxx] 从未匹配，菜单回退到 QMenu 的 max-content，

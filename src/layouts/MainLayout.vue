@@ -7,9 +7,22 @@
   >
     <q-header ref="header" class="app-main-header shadow-1">
       <q-toolbar>
-        <q-toolbar-title shrink class="gt-xs q-mr-xs">
-          <router-link :to="'/'" class="text-white text-weight-bold">
-            Kikoeru
+        <q-toolbar-title shrink class="row items-center no-wrap">
+          <router-link
+            :to="'/'"
+            class="row items-center no-wrap text-white text-weight-bold"
+            aria-label="Kikoeru 首页"
+          >
+            <img
+              class="col-auto row items-center justify-center no-wrap"
+              :class="$q.screen.gt.sm ? 'q-mr-sm' : ''"
+              src="~assets/logo.png"
+              alt=""
+              width="28"
+              height="28"
+              draggable="false"
+            >
+            <span class="gt-xs">Kikoeru</span>
           </router-link>
         </q-toolbar-title>
 
@@ -20,10 +33,7 @@
             flat
             dense
             class="nav-btn col-auto q-mr-xs q-px-xs text-white"
-            :class="{
-              'nav-active': item.active === true,
-              'q-ml-auto': isFirstSecondaryNavItem(index)
-            }"
+            :class="{ 'nav-active': item.active === true }"
             :icon="item.icon"
             :label="showNavItemLabel(item) ? item.title : undefined"
             :aria-label="showNavItemLabel(item) ? undefined : item.title"
@@ -42,9 +52,12 @@
           :nsfw-mode="nsfwMode"
           :is-dark="themeIsDark"
           :theme-auto="themeAuto"
+          :sleep-mode="sleepMode"
+          :sleep-time="sleepTime || ''"
           @toggle-nsfw="toggleNsfwMode"
           @toggle-theme="toggleThemeMode"
           @auto-theme="activateThemeAutoMode"
+          @open-sleep="showTimer = true"
           @open-password="passwordOpen = true"
           @logout="confirm = true"
         />
@@ -299,7 +312,8 @@ export default {
 
     ...mapState('AudioPlayer', {
       playerHide: 'hide',
-      sleepMode: 'sleepMode'
+      sleepMode: 'sleepMode',
+      sleepTime: 'sleepTime'
     }),
 
     ...mapGetters('AudioPlayer', [
@@ -322,7 +336,7 @@ export default {
       return this.$q.dark.mode === 'auto'
     },
 
-    // 顶部导航只保留业务入口和播放定时；修改密码、控制台、退出登录
+    // 顶部导航只保留业务入口；播放定时、修改密码、控制台、退出登录
     // 以及封面打码、深色模式都收进了头像菜单。
     navItems () {
       return [
@@ -343,12 +357,6 @@ export default {
           icon: 'category',
           path: this.isLabelRoute ? this.$route.path : '/circles',
           primary: true
-        },
-        {
-          title: '播放定时',
-          icon: 'schedule',
-          active: this.sleepMode,
-          action: () => { this.showTimer = true }
         }
       ]
     },
@@ -391,13 +399,6 @@ export default {
     ...mapMutations('WorkPanel', {
       closeWorkPanel: 'CLOSE'
     }),
-
-    isFirstSecondaryNavItem (index) {
-      const current = this.navItems[index]
-      const previous = this.navItems[index - 1]
-
-      return current && current.primary !== true && previous && previous.primary === true
-    },
 
     measureChrome () {
       const header = this.$refs.header && this.$refs.header.$el;
@@ -579,6 +580,7 @@ export default {
 
 
 <style lang="scss" scoped>
+
 .logout-dialog {
   width: min(360px, calc(100vw - 32px));
 }
