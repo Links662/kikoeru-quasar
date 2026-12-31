@@ -169,8 +169,6 @@ export default {
     },
 
     taskButtonLabel (task) {
-      if (this.isTaskRunning(task.kind)) return `${task.title}正在运行`
-      if (this.isTaskQueued(task.kind)) return `${task.title}已排队`
       return task.title
     },
 

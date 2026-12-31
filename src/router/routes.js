@@ -5,7 +5,6 @@ import Works from 'pages/Works'
 import List from 'pages/List'
 import Login from 'pages/Login'
 import Favourites from 'pages/Favourites'
-import UserSettings from 'pages/UserSettings'
 
 import Folders from 'pages/Dashboard/Folders'
 import Advanced from 'pages/Dashboard/Advanced'
@@ -97,9 +96,10 @@ const routes = [
         component: Favourites
       },
       {
+        // 个人设置现在以头像菜单中的对话框打开；保留下来的旧链接
+        // 跳到作品页，由 MainLayout 识别参数并自动打开对话框。
         path: 'settings',
-        name: 'settings',
-        component: UserSettings
+        redirect: { path: '/works', query: { settings: '1' } }
       },
     ],
     meta: {

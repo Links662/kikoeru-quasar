@@ -13,9 +13,9 @@
           </router-link>
         </q-toolbar-title>
 
-        <div ref="navRow" class="nav-scroll col row no-wrap items-center overflow-hidden">
+        <div class="nav-scroll col row no-wrap items-center overflow-hidden">
           <q-btn
-            v-for="(item, index) in navDisplayItems"
+            v-for="(item, index) in navItems"
             :key="'nav' + index"
             flat
             dense
@@ -31,36 +31,23 @@
             exact
             active-class="nav-active"
             @click="onNavClick(item)"
-            v-touch-hold:550.mouse="item.holdAction"
           />
-
-          <q-btn v-if="navOverflowItems.length" ref="navMore" flat dense rounded class="nav-btn nav-more col-auto q-ml-none q-mr-none q-px-xs text-white"
-            icon="keyboard_arrow_down" aria-label="更多">
-            <q-menu anchor="bottom right" self="top right" :offset="[0, 12]">
-              <q-list dense class="nav-more-list">
-                <q-item
-                  v-for="(item, index) in navOverflowItems"
-                  :key="'more' + index"
-                  clickable
-                  v-ripple
-                  exact
-                  :to="item.path"
-                  active-class="text-app-accent text-weight-medium"
-                  @click="onNavClick(item)"
-                  v-touch-hold:550.mouse="item.holdAction"
-                >
-                  <q-item-section avatar>
-                    <q-icon :name="item.icon" />
-                  </q-item-section>
-
-                  <q-item-section>
-                    {{ item.title }}
-                  </q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-          </q-btn>
         </div>
+
+        <UserMenu
+          class="col-auto q-ml-xs"
+          :user-name="userName"
+          :auth-enabled="authEnabled"
+          :is-admin="isAdmin"
+          :nsfw-mode="nsfwMode"
+          :is-dark="themeIsDark"
+          :theme-auto="themeAuto"
+          @toggle-nsfw="toggleNsfwMode"
+          @toggle-theme="toggleThemeMode"
+          @auto-theme="activateThemeAutoMode"
+          @open-settings="settingsOpen = true"
+          @logout="confirm = true"
+        />
 
         <!-- 搜索不放在顶栏：媒体库页面内有搜索框，其他页面用 / 或 Ctrl+K 跳过去 -->
       </q-toolbar>
@@ -108,6 +95,7 @@
     </q-dialog>
 
     <SleepMode v-model="showTimer" />
+    <UserSettingsDialog v-model="settingsOpen" />
 
     <!-- 作品详情面板（桌面端）：从左侧滑出并顶开内容，右侧作品列表仍可滚动 -->
     <q-drawer
@@ -159,6 +147,8 @@
 import PlayerBar from 'components/PlayerBar'
 import AudioPlayer from 'components/AudioPlayer'
 import SleepMode from 'components/SleepMode'
+import UserMenu from 'components/UserMenu'
+import UserSettingsDialog from 'components/UserSettingsDialog'
 import WorkPanel from 'components/WorkPanel'
 import NotifyMixin from '../mixins/Notification.js'
 import { audioEngine } from '../services/AudioEngine'
@@ -176,6 +166,8 @@ export default {
     PlayerBar,
     AudioPlayer,
     SleepMode,
+    UserMenu,
+    UserSettingsDialog,
     WorkPanel
   },
 
@@ -183,6 +175,7 @@ export default {
     return {
       confirm: false,
       showTimer: false,
+      settingsOpen: false,
       headerHeight: 0,
       footerHeight: 0,
       chromeObserver: null,
@@ -225,6 +218,18 @@ export default {
       }
     },
 
+    // 兼容旧 /settings 链接：路由会重定向到 /works?settings=1，
+    // 这里打开个人设置对话框并把参数从地址栏清掉。
+    '$route.query.settings' (value) {
+      if (value === '1') this.openSettingsFromQuery()
+    },
+
+    // 弹窗打开时切到别的页面（包括浏览器后退）就收起，避免页面变了弹窗还盖着。
+    // 从 /settings 重定向过来的那次跳转带 settings=1，不能在这里关掉。
+    '$route.path' (to, from) {
+      if (to === from || this.$route.query.settings === '1') return
+      this.settingsOpen = false
+    },
   },
 
   created () {
@@ -257,6 +262,7 @@ export default {
     // 放在 mounted 里也能用：封面在本布局的 router-view 里渲染，
     // 这里挂类不晚于首屏封面出现
     this.readNsfwMode();
+    this.openSettingsFromQuery();
 
     window.addEventListener('resize', this.measureChrome);
     window.addEventListener('keydown', this.handlePanelKeyEvent);
@@ -282,7 +288,8 @@ export default {
   computed: {
     ...mapState('User', {
       userName: 'name',
-      authEnabled: 'auth'
+      authEnabled: 'auth',
+      userGroup: 'group'
     }),
 
     ...mapState('WorkPanel', {
@@ -303,12 +310,21 @@ export default {
       return ['/circles', '/tags', '/vas'].includes(this.$route.path)
     },
 
-    // 顶部导航的全部条目，写在一处，顺序就是显示顺序：
-    // 业务功能（找作品、听作品）在前，技术入口（控制台、登出）在后。
-    // 带 path 的走路由，选中态交给 vue-router；带 action 的是动作项。
-    navItems () {
-      const isDark = this.$q.dark.isActive === true
+    isAdmin () {
+      return this.userGroup === 'administrator'
+    },
 
+    themeIsDark () {
+      return this.$q.dark.isActive === true
+    },
+
+    themeAuto () {
+      return this.$q.dark.mode === 'auto'
+    },
+
+    // 顶部导航只保留业务入口和播放定时；个人设置、控制台、退出登录
+    // 以及封面打码、深色模式都收进了头像菜单。
+    navItems () {
       return [
         {
           title: '音声',
@@ -329,67 +345,12 @@ export default {
           primary: true
         },
         {
-          title: this.nsfwMode ? '隐藏封面' : '显示封面',
-          icon: this.nsfwMode ? 'hide_image' : 'image',
-          active: this.nsfwMode,
-          showInXs: true,
-          keepPanel: true,
-          action: this.toggleNsfwMode
-        },
-        {
-          title: isDark ? '深色模式' : '浅色模式',
-          icon: isDark ? 'dark_mode' : 'light_mode',
-          showInXs: true,
-          active: this.$q.dark.mode === 'auto',
-          holdAction: this.activateThemeAutoMode,
-          keepPanel: true,
-          action: () => setThemeMode(this.$q, this.$q.dark.isActive === true ? 'light' : 'dark')
-        },
-        {
           title: '播放定时',
           icon: 'schedule',
-          showInXs: true,
           active: this.sleepMode,
-          keepPanel: true,
           action: () => { this.showTimer = true }
-        },
-        {
-          title: '个人设置',
-          icon: 'manage_accounts',
-          path: '/settings'
-        },
-        {
-          title: '控制台',
-          icon: 'tune',
-          path: '/admin',
-        },
-
-        // 登出只在开启用户验证时才有，固定排最后
-        ...(this.authEnabled === true
-          ? [{
-              title: '退出登录',
-              icon: 'logout',
-              action: () => { this.confirm = true }
-            }]
-          : [])
+        }
       ]
-    },
-
-    // xs 屏进入“更多”，更宽时展示全部导航项。
-    navInMore () {
-      return this.$q.screen.gt.xs !== true
-    },
-
-    navDisplayItems () {
-      if (this.navInMore !== true) return this.navItems
-
-      return this.navItems.filter((item) => item.primary === true || item.showInXs === true)
-    },
-
-    navOverflowItems () {
-      return this.navInMore
-        ? this.navItems.filter((item) => item.primary !== true && item.showInXs !== true)
-        : []
     },
 
     showNavItemLabel () {
@@ -432,8 +393,8 @@ export default {
     }),
 
     isFirstSecondaryNavItem (index) {
-      const current = this.navDisplayItems[index]
-      const previous = this.navDisplayItems[index - 1]
+      const current = this.navItems[index]
+      const previous = this.navItems[index - 1]
 
       return current && current.primary !== true && previous && previous.primary === true
     },
@@ -566,11 +527,25 @@ export default {
       item.action && item.action()
     },
 
+    toggleThemeMode () {
+      setThemeMode(this.$q, this.$q.dark.isActive === true ? 'light' : 'dark')
+    },
+
     activateThemeAutoMode () {
       if (this.$q.dark.mode === 'auto') return
 
       setThemeMode(this.$q, 'auto')
       this.showSuccNotif('已进入跟随系统模式')
+    },
+
+    // 从 /settings 重定向过来时打开对话框，并移除地址栏里的临时参数。
+    openSettingsFromQuery () {
+      if (this.$route.query.settings !== '1') return
+
+      this.settingsOpen = true
+      const query = { ...this.$route.query }
+      delete query.settings
+      ignoreNavigationFailure(this.$router.replace({ path: this.$route.path, query }))
     },
 
     // NSFW 模式：本地偏好，逻辑全在 CSS（body.nsfw-mode .cover-mask），
@@ -611,24 +586,6 @@ export default {
 .logout-dialog__account {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
-
-// “更多”下拉菜单：紧凑排布，去掉图标与文字之间的多余留白
-  .nav-more-list {
-    min-width: 0;
-
-    :deep(.q-item) {
-      padding: 2px 12px;
-    }
-
-    :deep(.q-item__section--avatar) {
-      min-width: 32px;
-      padding-right: 8px;
-    }
-
-    :deep(.q-item__section--main) {
-      white-space: nowrap;
-    }
-  }
 
 // 移动端作品详情面板：只覆盖内容区（header 与 footer 之间）
   .work-panel-mobile {

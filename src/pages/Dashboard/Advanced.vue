@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-px-md q-pt-md q-pb-md">
     <q-form @submit="onSubmit">
-      <div class="text-h5 text-weight-regular">设置</div>
+      <div class="text-h5 text-weight-regular">全局设置</div>
       <div class="text-caption app-text-secondary q-mt-xs q-mb-md">
         全站配置；部分更改需要重启程序后生效。
       </div>

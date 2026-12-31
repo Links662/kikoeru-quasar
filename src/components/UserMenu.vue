@@ -1,0 +1,241 @@
+<template>
+  <q-btn
+    flat
+    dense
+    round
+    class="user-menu-trigger"
+    :aria-label="triggerLabel"
+    aria-haspopup="dialog"
+    :aria-expanded="menuOpen"
+  >
+    <q-avatar
+      v-if="userInitial"
+      size="28px"
+      color="white"
+      text-color="primary"
+      font-size="14px"
+      class="text-weight-bold"
+    >
+      {{ userInitial }}
+    </q-avatar>
+    <q-icon v-else name="person" size="22px" class="text-white" aria-hidden="true" />
+
+    <q-menu
+      v-model="menuOpen"
+      class="user-menu"
+      anchor="bottom right"
+      self="top right"
+      :offset="[0, 8]"
+      :auto-close="false"
+      role="dialog"
+      aria-label="用户菜单"
+      @show="clearPendingAction"
+      @hide="runPendingAction"
+    >
+      <q-card flat class="user-menu__card app-surface app-text">
+        <q-card-section class="q-pa-md">
+          <div class="text-caption app-text-secondary q-mb-sm">快捷控制</div>
+
+          <div class="row q-col-gutter-sm">
+            <div v-for="tile in quickTiles" :key="tile.key" class="col-6">
+              <q-btn
+                class="user-quick-tile full-width"
+                unelevated
+                no-caps
+                align="left"
+                padding="12px"
+                :icon="tile.icon"
+                :label="tile.label"
+                :color="tile.active ? 'app-accent' : undefined"
+                :text-color="tile.active ? 'app-accent-contrast' : undefined"
+                :aria-label="tile.ariaLabel"
+                :aria-pressed="tile.pressed"
+                @click="tile.action"
+                v-touch-hold:550.mouse="tile.holdAction"
+              />
+            </div>
+          </div>
+        </q-card-section>
+
+        <q-separator />
+
+        <q-list>
+          <q-item clickable v-ripple @click="openSettings">
+            <q-item-section avatar>
+              <q-icon name="manage_accounts" />
+            </q-item-section>
+            <q-item-section>个人设置</q-item-section>
+            <q-item-section side>
+              <q-icon name="chevron_right" aria-hidden="true" />
+            </q-item-section>
+          </q-item>
+
+          <q-item v-if="isAdmin" clickable v-ripple to="/admin" @click="closeMenu">
+            <q-item-section avatar>
+              <q-icon name="tune" />
+            </q-item-section>
+            <q-item-section>控制台</q-item-section>
+            <q-item-section side>
+              <q-icon name="chevron_right" aria-hidden="true" />
+            </q-item-section>
+          </q-item>
+
+          <template v-if="authEnabled">
+            <q-separator />
+            <q-item clickable v-ripple class="text-app-danger" @click="requestLogout">
+              <q-item-section avatar>
+                <q-icon name="logout" />
+              </q-item-section>
+              <q-item-section>退出登录</q-item-section>
+            </q-item>
+          </template>
+        </q-list>
+      </q-card>
+    </q-menu>
+  </q-btn>
+</template>
+
+<script>
+export default {
+  name: 'UserMenu',
+
+  props: {
+    userName: {
+      type: String,
+      default: ''
+    },
+    authEnabled: {
+      type: Boolean,
+      default: false
+    },
+    isAdmin: {
+      type: Boolean,
+      default: false
+    },
+    nsfwMode: {
+      type: Boolean,
+      default: false
+    },
+    isDark: {
+      type: Boolean,
+      default: false
+    },
+    themeAuto: {
+      type: Boolean,
+      default: false
+    }
+  },
+
+  emits: [
+    'toggle-nsfw',
+    'toggle-theme',
+    'auto-theme',
+    'open-settings',
+    'logout'
+  ],
+
+  data () {
+    return {
+      menuOpen: false,
+      pendingAction: null
+    }
+  },
+
+  computed: {
+    userInitial () {
+      const name = this.userName.trim()
+      if (!name) return ''
+      return Array.from(name)[0].toUpperCase()
+    },
+
+    triggerLabel () {
+      return this.userName ? `打开 ${this.userName} 的用户菜单` : '打开用户菜单'
+    },
+
+    themeState () {
+      if (this.themeAuto) return '跟随系统'
+      return this.isDark ? '深色' : '浅色'
+    },
+
+    quickTiles () {
+      const coverState = this.nsfwMode ? '已开启' : '已关闭'
+      const themeState = this.themeState
+
+      return [
+        {
+          key: 'nsfw',
+          icon: this.nsfwMode ? 'hide_image' : 'image',
+          label: '封面打码',
+          active: this.nsfwMode,
+          pressed: this.nsfwMode,
+          ariaLabel: `封面打码，当前${coverState}`,
+          action: () => this.$emit('toggle-nsfw')
+        },
+        {
+          key: 'theme',
+          icon: this.isDark ? 'dark_mode' : 'light_mode',
+          label: '深色模式',
+          active: this.isDark,
+          pressed: this.isDark,
+          ariaLabel: `深色模式，当前${themeState}`,
+          action: () => this.$emit('toggle-theme'),
+          holdAction: () => this.$emit('auto-theme')
+        }
+      ]
+    }
+  },
+
+  methods: {
+    closeMenu () {
+      this.menuOpen = false
+    },
+
+    openSettings () {
+      this.pendingAction = 'settings'
+      this.menuOpen = false
+    },
+
+    requestLogout () {
+      this.pendingAction = 'logout'
+      this.menuOpen = false
+    },
+
+    // 如果在收起动画结束前又点开了菜单，取消尚未执行的弹窗动作。
+    clearPendingAction () {
+      this.pendingAction = null
+    },
+
+    // 等菜单收起后再打开弹窗，避免两个浮层同时抢焦点。
+    runPendingAction () {
+      const action = this.pendingAction
+      this.pendingAction = null
+      if (action === 'settings') this.$emit('open-settings')
+      if (action === 'logout') this.$emit('logout')
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+// QMenu 会被 teleport 到 body，Vue 不会把本组件的 scoped data-v 属性加到
+// q-menu 根节点上；宽度、圆角和按钮样式必须用 :global 才能命中。
+// 之前 .user-menu[data-v-xxx] 从未匹配，菜单回退到 QMenu 的 max-content，
+// 所以移动端没有按 100vw - 24px 撑开。
+:global(.q-menu.user-menu) {
+  width: 348px;
+  max-width: calc(100vw - 24px);
+  border-radius: $cover-card-border-radius;
+}
+
+:global(.user-quick-tile) {
+  border-radius: $cover-card-border-radius;
+  background: color-mix(in srgb, var(--app-text) 8%, transparent);
+  color: var(--app-text);
+}
+
+@media (max-width: $breakpoint-xs-max) {
+  :global(.q-menu.user-menu) {
+    width: calc(100vw - 24px);
+  }
+}
+</style>
