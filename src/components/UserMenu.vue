@@ -48,7 +48,7 @@
       @hide="runPendingAction"
     >
       <q-card flat class="user-menu__card app-surface app-text">
-        <q-card-section class="q-pa-md">
+        <q-card-section class="q-pa-sm">
           <div class="row q-col-gutter-sm">
             <div
               v-for="tile in quickTiles"
