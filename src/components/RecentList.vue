@@ -20,6 +20,7 @@
 
 <script>
 import RecentCard from 'components/RecentCard'
+import { normalizeRecentPlayback } from '../utils/recentPlayback'
 
 export default {
   name: 'RecentList',
@@ -59,32 +60,23 @@ export default {
       this.$axios.get('/api/history/recent')
         .then(res => {
           if (currentRequestId !== this.requestId) return
-          this.recentworks = Array.isArray(res.data) ? res.data : []
+          this.recentworks = Array.isArray(res.data) ? res.data.map(normalizeRecentPlayback).filter(Boolean) : []
         })
         .catch(console.error)
     },
 
     applyHistoryUpdate (payload) {
-      const history = payload && payload.history
-      if (!history || history.work_id === undefined) return
-
-      const workId = Number(history.work_id)
-      const fileIndex = Number(history.file_index)
-      if (!Number.isFinite(workId) || !Number.isFinite(fileIndex)) return
+      const updated = normalizeRecentPlayback(payload?.history)
+      if (!updated) return
 
       const limit = Math.max(1, Number(payload.limit) || 20)
-      const updated = {
-        ...history,
-        work_id: workId,
-        file_index: fileIndex
-      }
       const shouldHydrate = this.recentworks.length === 0
 
       // 让仍在路上的 GET 结果失效，避免旧快照覆盖刚收到的实时数据
       this.requestId += 1
       this.recentworks = [
         updated,
-        ...this.recentworks.filter(item => Number(item.work_id) !== workId)
+        ...this.recentworks.filter(item => item.work_id !== updated.work_id)
       ].slice(0, limit)
 
       // 首次事件早于列表首屏请求返回时，补一次完整列表，避免只显示当前这一条

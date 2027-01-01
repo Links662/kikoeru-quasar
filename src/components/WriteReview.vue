@@ -28,6 +28,7 @@
 
 <script>
 import NotifyMixin from '../mixins/Notification.js'
+import { endSession } from '../services/session'
 import {
   createUserWorkRecordService,
   getUserWorkRecordErrorMessage
@@ -43,23 +44,22 @@ export default {
       type: Number,
       required: true
     },
-    record: {
-      type: Object,
-      required: true
+    initialReview: {
+      type: String,
+      default: ''
     }
   },
 
   data () {
     return {
       showReviewDialog: true,
-      reviewText: '',
+      reviewText: this.initialReview,
       saving: false
     }
   },
 
   created () {
     this.recordService = createUserWorkRecordService(this.$axios)
-    this.reviewText = this.record.reviewText || ''
   },
 
   watch: {
@@ -74,13 +74,14 @@ export default {
       this.saving = true
 
       try {
-        const response = await this.recordService.saveNote(this.workid, {
-          ...this.record,
-          reviewText: this.reviewText
-        })
+        const response = await this.recordService.saveNote(this.workid, this.reviewText)
         this.showSuccNotif('短评已保存')
         this.$emit('saved', response.data.record)
       } catch (error) {
+        if (error.response?.status === 401) {
+          if (endSession(this)) this.showWarnNotif('会话已失效，请重新登录')
+          return
+        }
         this.showErrNotif(getUserWorkRecordErrorMessage(error))
       } finally {
         this.saving = false

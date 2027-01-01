@@ -103,7 +103,7 @@
       <WriteReview
         v-if="showReviewDialog"
         :workid="workId"
-        :record="record"
+        :initial-review="record.reviewText"
         @saved="onNoteSaved"
         @closed="showReviewDialog = false"
       />
@@ -130,6 +130,7 @@ import WriteReview from './WriteReview'
 import NotifyMixin from '../mixins/Notification.js'
 import {
   PROGRESS_OPTIONS,
+  applyUserWorkNote,
   clearUserWorkRecord,
   createUserWorkRecordService,
   getUserWorkRecord,
@@ -231,8 +232,8 @@ export default {
       }
     },
 
-    onNoteSaved (record) {
-      hydrateUserWorkRecord(this.workId, record)
+    onNoteSaved (note) {
+      applyUserWorkNote(this.workId, note)
       this.showReviewDialog = false
     },
 

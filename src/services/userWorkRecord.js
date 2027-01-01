@@ -53,6 +53,27 @@ export const peekUserWorkRecord = (workId) => {
   return userWorkRecords[key] || null
 }
 
+const userWorkRecordMutationPatch = (workId, field, data) => {
+  const patch = { [field]: data?.[field] }
+  const current = peekUserWorkRecord(workId)
+  if (typeof data?.updatedAt === 'string' && data.updatedAt > (current?.updatedAt || '')) {
+    patch.updatedAt = data.updatedAt
+  }
+  return patch
+}
+
+export const applyUserWorkNote = (workId, note) =>
+  hydrateUserWorkRecord(workId, userWorkRecordMutationPatch(workId, 'reviewText', note))
+
+// 评分、进度接口仍返回整条记录。迟到的响应不能覆盖其他操作修改的字段。
+const scopeMutationResponse = (workId, field) => (response) => {
+  if (!response.data?.record) return response
+  return {
+    ...response,
+    data: { ...response.data, record: userWorkRecordMutationPatch(workId, field, response.data.record) }
+  }
+}
+
 export const updateUserWorkRecord = (workId, patch) => {
   const record = getUserWorkRecord(workId)
   Object.keys(patch).forEach((field) => {
@@ -71,7 +92,7 @@ export const clearUserWorkRecord = (workId) => {
 
 export const getUserWorkRecordErrorMessage = (error) => {
   if (error.response) {
-    return error.response.data.error || `${error.response.status} ${error.response.statusText}`
+    return error.response.data?.error || error.response.data?.errors?.[0]?.msg || `${error.response.status} ${error.response.statusText}`
   }
   return error.message || error
 }
@@ -83,7 +104,7 @@ export const createUserWorkRecordService = (axios) => ({
       rating
     }, {
       params: { starOnly: true }
-    })
+    }).then(scopeMutationResponse(workId, 'rating'))
   },
 
   updateProgress (workId, progress) {
@@ -95,18 +116,11 @@ export const createUserWorkRecordService = (axios) => ({
         starOnly: false,
         progressOnly: true
       }
-    })
+    }).then(scopeMutationResponse(workId, 'progress'))
   },
 
-  saveNote (workId, record) {
-    return axios.put('/api/review', {
-      work_id: workId,
-      rating: record.rating,
-      reviewText: record.reviewText,
-      progress: record.progress
-    }, {
-      params: { starOnly: false }
-    })
+  saveNote (workId, reviewText) {
+    return axios.put('/api/review/note', { work_id: workId, reviewText })
   },
 
   remove (workId) {

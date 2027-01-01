@@ -3,8 +3,10 @@ import Lyric from 'lrc-file-parser'
 import { LocalStorage, SessionStorage } from 'quasar'
 import { buildCoverUrl, buildMediaUrl } from '../utils/mediaUrl'
 import { getRequestErrorMessage } from '../utils/localizedMessage'
+import { normalizeLrc } from '../utils/lrc'
 
 const HISTORY_INTERVAL_MS = 30000
+const RESUME_WAIT_MS = 1200
 const PAUSE_INTENT_DELAY = 250
 const SEEK_SAVE_DELAY = 500
 const MEDIA_ACTIONS = ['play', 'pause', 'nexttrack', 'previoustrack', 'seekto', 'seekforward', 'seekbackward', 'stop']
@@ -15,6 +17,16 @@ function formatSeconds (seconds) {
   const s = Math.floor(seconds % 60)
   const pad = value => String(value).padStart(2, '0')
   return `${h ? h + ':' : ''}${pad(m)}:${pad(s)}`
+}
+
+function historyTarget (hash) {
+  const match = /^(\d+)\/(t-[A-Za-z0-9_-]+|\d+)$/.exec(hash)
+  if (!match) return null
+  const [, workId, trackId] = match
+  return {
+    work_id: Number(workId),
+    ...(trackId.startsWith('t-') ? { track_id: trackId } : { file_index: Number(trackId) })
+  }
 }
 
 let engineInstance = null
@@ -121,7 +133,10 @@ export default class AudioEngine {
     this.playAttempt++
     this.clearPauseIntentTimer()
     clearTimeout(this.seekTimer)
-    this.source?.controller.abort()
+    if (this.source) {
+      this.clearResume(this.source)
+      this.source.controller.abort()
+    }
     this.source = null
     this.clearMediaSession()
     this.lrc.setLyric('')
@@ -149,10 +164,12 @@ export default class AudioEngine {
 
     // 每次加载都使用独立对象，A → B → A 时也能识别第一次 A 的异步结果。
     const url = new URL(buildMediaUrl(mediaStreamUrl, this.token), window.location.href).href
+    const history = historyTarget(hash)
     this.source = {
-      url, hash, title, controller: new AbortController(), skipResume,
-      ready: false, started: false, failed: false, resuming: false,
-      pendingSeek: null, userSeek: false, seeking: false, seeked: false,
+      url, hash, title, history, controller: new AbortController(),
+      ready: false, started: false, failed: false,
+      resumePending: Boolean(history && !skipResume), resumeController: null, resumeTimer: null,
+      pendingSeek: null, seeking: false, seeked: false,
       lastSavedAt: performance.now(), lastPosition: null
     }
     this.media.src = url
@@ -179,9 +196,8 @@ export default class AudioEngine {
     if (!source || source.failed || !Number.isFinite(time) || time < 0) return
     this.clearPauseIntentTimer()
     clearTimeout(this.seekTimer)
-    source.userSeek = true
-    source.resuming = false
-    source.pendingSeek = time
+    this.clearResume(source)
+    source.pendingSeek = { time, manual: true }
     this.applyPendingSeek()
     this.playIfReady()
   }
@@ -190,16 +206,16 @@ export default class AudioEngine {
     const source = this.source
     const duration = this.media.duration
     if (!source?.ready || source.pendingSeek === null || !Number.isFinite(duration) || duration <= 0) return
-    const time = Math.min(source.pendingSeek, duration)
+    const { time, manual } = source.pendingSeek
     source.pendingSeek = null
-    source.seeking = true
-    this.media.currentTime = time
+    if (!manual && time >= duration) return
+    source.seeking = manual
+    this.media.currentTime = Math.min(time, duration)
+    if (!manual) this.notify.success?.(`继续从${formatSeconds(time)}开始播放`)
   }
 
   onMetadata () {
-    const source = this.source
-    if (source.skipResume || source.userSeek || source.resuming) return
-    this.resumePlayHistory(source)
+    this.startResume(this.source)
   }
 
   onPause () {
@@ -242,6 +258,7 @@ export default class AudioEngine {
     const duration = this.media.duration
     this.commit('SET_DURATION', Number.isFinite(duration) ? duration : 0)
     this.source.ready = true
+    this.startResume(this.source)
     this.applyPendingSeek()
     if (this.media.currentTime !== duration) this.playIfReady()
     this.setMediaSession()
@@ -275,6 +292,7 @@ export default class AudioEngine {
     this.savePlayHistory()
     this.source.failed = true
     this.source.ready = false
+    this.clearResume(this.source)
     this.source.controller.abort()
     this.clearPauseIntentTimer()
     clearTimeout(this.seekTimer)
@@ -290,6 +308,7 @@ export default class AudioEngine {
 
   playIfReady () {
     if (!this.state.playing || !this.source?.ready || !this.isCurrent(this.source)) return
+    if (this.source.resumePending || this.media.seeking) return
     // 外部暂停尚在确认时，缓冲恢复的 canplay 不应抢先重启播放。
     if (this.pauseIntentTimer !== null) return
     if (this.media.paused || this.media.ended) this.playSafely()
@@ -388,7 +407,7 @@ export default class AudioEngine {
       const url = buildMediaUrl(`/api/media/stream/${check.data.hash}`, this.token)
       const response = await axios.get(url, options)
       if (!this.isCurrent(source)) return
-      this.lrc.setLyric(response.data)
+      this.lrc.setLyric(normalizeLrc(response.data))
       this.commit('SET_LYRIC_AVAILABLE', true)
       this.playLrc(this.state.elementPlaying && !this.media.paused && this.media.readyState >= 3)
     } catch (error) {
@@ -402,16 +421,16 @@ export default class AudioEngine {
 
   savePlayHistory () {
     const source = this.source
-    if (!source || source.failed || source.resuming || (!source.started && !source.seeked)) return
+    if (!source?.history || source.failed || source.resumePending || (!source.started && !source.seeked)) return
     const { currentTime, duration } = this.media
     if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(currentTime) ||
       currentTime < 0 || currentTime > duration || (!source.seeked && currentTime === 0)) return
     if (source.lastPosition === currentTime) return
     source.lastPosition = currentTime
     source.lastSavedAt = performance.now()
-    const [workId, fileIndex] = source.hash.split('/').map(Number)
+    const workId = source.history.work_id
     const payload = {
-      work_id: workId, file_index: fileIndex, file_name: source.title,
+      ...source.history, file_name: source.title,
       play_time: currentTime, total_time: duration
     }
 
@@ -430,27 +449,54 @@ export default class AudioEngine {
     this.historyWrites.set(workId, write)
   }
 
-  async resumePlayHistory (source) {
-    source.resuming = true
-    const [workId, fileIndex] = source.hash.split('/').map(Number)
+  startResume (source) {
+    if (!source.resumePending || source.resumeController) return
+    const controller = source.resumeController = new AbortController()
+    // 连同同作品尚未写完的历史一起限时；超时即从头播，不再接受迟到断点。
+    source.resumeTimer = setTimeout(() => this.finishResume(source), RESUME_WAIT_MS)
+    this.resumePlayHistory(source, controller)
+  }
+
+  clearResume (source) {
+    source.resumePending = false
+    clearTimeout(source.resumeTimer)
+    source.resumeTimer = null
+    source.resumeController?.abort()
+    source.resumeController = null
+  }
+
+  finishResume (source, position = null) {
+    if (!this.isCurrent(source) || !source.resumePending) return
+    this.clearResume(source)
+    if (position !== null) {
+      source.pendingSeek = { time: position, manual: false }
+      this.applyPendingSeek()
+    }
+    this.playIfReady()
+  }
+
+  async resumePlayHistory (source, controller) {
+    const isPending = () => this.isCurrent(source) && source.resumeController === controller
+    let position = null
     try {
-      const pending = this.historyWrites.get(workId)
+      const pending = this.historyWrites.get(source.history.work_id)
       if (pending) await pending
-      if (!this.isCurrent(source) || source.userSeek) return
+      if (!isPending()) return
       const { data } = await axios.get('/api/history/getByWorkIdIndex', {
-        params: { work_id: workId, file_index: fileIndex }, signal: source.controller.signal, timeout: 8000
+        params: source.history, signal: controller.signal, timeout: RESUME_WAIT_MS
       })
-      if (!this.isCurrent(source) || source.userSeek || !data || this.media.ended) return
-      const position = Math.floor(Number(data.play_time))
+      if (!isPending() || !data || this.media.ended) return
+      // 旧服务端兼容数字地址；旧历史也必须与当前文件名一致。
+      const matchesTrack = data.track_id != null
+        ? data.track_id === source.history.track_id
+        : Boolean(source.title && data.file_name === source.title)
+      const time = Math.floor(Number(data.play_time))
       const total = Number(data.total_time)
-      if (!Number.isFinite(position) || !Number.isFinite(total) || position <= 0 || position >= total ||
-        !Number.isFinite(this.media.duration) || position >= this.media.duration) return
-      this.media.currentTime = position
-      this.notify.success?.(`继续从${formatSeconds(position)}开始播放`)
+      if (matchesTrack && Number.isFinite(time) && Number.isFinite(total) && time > 0 && time < total) position = time
     } catch (error) {
-      if (this.isCurrent(source) && !source.userSeek) console.warn('恢复播放进度失败:', error.response?.status || error.code)
+      if (isPending()) console.warn('恢复播放进度失败:', error.response?.status || error.code)
     } finally {
-      source.resuming = false
+      if (isPending()) this.finishResume(source, position)
     }
   }
 

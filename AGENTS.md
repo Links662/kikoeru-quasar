@@ -34,7 +34,7 @@ npm run build
 ```
 
 - `npm run dev`：Quasar 开发服务器，默认 `8080`，自动打开浏览器。
-- `npm test`：仅运行 ESLint，没有单元测试框架。
+- `npm test`：运行 ESLint 及 Node.js 播放器、最近播放回归测试。
 - `npm run build`：执行 `quasar build && quasar build -m pwa`，生成 SPA 和 PWA。
 - 开发时需要后端运行在 `http://localhost:8888`。
 
@@ -139,12 +139,12 @@ npm run build
 ## 播放器规则
 
 - `AudioEngine` 是单例，`<audio>` 元素挂到 `document.body`，不随组件卸载。
-- 切源流程依赖 `desiredSource` 与 `readySource`：新源未 `canplay` 前不要直接 `play()`。
+- 新源要等 `canplay` 和断点决策都完成后才开始播放。短时等待历史；超时或手动跳转后忽略迟到结果。自动连播到下一首不读取断点。
 - `play()` 的 Promise 可能因换源或 seek 被拒绝；沿用 `playSafely()`，不要恢复成未处理的 `media.play()`。
 - 暂停事件可能来自换源、seek、缓冲、线控或用户操作。判断是否为用户暂停时必须保留现有 `stopping`、source readiness、`seeking` 和延迟确认逻辑。
 - 进度条拖动期间只改组件本地 `seekValue`，松手后才 commit `SET_SEEKTIME`。
 - 歌词只认可后端 `check-lrc` 找到的 `.lrc`。`lyricAvailable`、`lyricLoading`、`lyricsWanted` 三者含义不同，修改 UI 前先阅读 `AudioPlayer` 状态注释。
-- 播放历史每 30 秒及暂停/切歌时写入；`hash` 的 `${workId}/${index}` 是历史定位依据。
+- 播放历史每 30 秒及暂停/切歌时写入；`hash` 为 `${workId}/${trackId}`。历史按稳定 `track_id` 匹配；旧记录仅在该作品有唯一同名音轨时续播，不能沿用排序下标猜测。
 - MediaSession 锁屏封面受 NSFW 模式影响；R18 作品在 NSFW 模式下不提供锁屏 artwork。
 - 当前目录的音频会组成播放队列；点击某个音频播放的是同目录下的音频列表，而不是整个作品的所有音频。
 
@@ -188,7 +188,7 @@ npm run build
 - 临时启动 `kikoeru-express`，至少手动验证：登录、作品列表、详情面板、播放/暂停/seek、歌词、历史、管理后台扫描状态。
 - 涉及认证变更时验证：401 退登、主动退登、修改自己密码、账户禁用后的 Socket 断开。
 - 涉及移动端 UI 时检查窄屏、触摸、软键盘和播放器/详情面板互斥。
-- 仓库没有前端单元测试；不要声称仅靠 `npm test` 验证了业务行为。
+- `npm test` 的播放器测试用模拟媒体与网络，不替代真实浏览器的端到端播放验证。
 
 ## 易踩坑
 

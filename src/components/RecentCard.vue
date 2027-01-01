@@ -34,8 +34,12 @@
 
 <script>
 import NotifyMixin from '../mixins/Notification.js'
+import { endSession } from '../services/session'
 import { formatRJLabel } from '../utils/rjCode'
 import { buildCoverUrl } from '../utils/mediaUrl'
+import { createRecentPlaybackRequests, normalizeRecentPlayback, resolveRecentPlayback } from '../utils/recentPlayback'
+
+const playbackRequests = createRecentPlaybackRequests()
 
 export default {
   name: 'RecentCard',
@@ -65,62 +69,64 @@ export default {
     },
   },
 
+  data () {
+    return { cancelPlaybackRequest: null }
+  },
+
+  deactivated () {
+    this.cancelPlaybackRequest?.()
+  },
+
+  beforeUnmount () {
+    this.cancelPlaybackRequest?.()
+  },
+
   methods: {
-    async onClickPlay() {
+    async onClickPlay () {
+      const request = playbackRequests.begin()
+      this.cancelPlaybackRequest = request.cancel
+      const getToken = () => this.$q.localStorage.getItem('jwt-token') || ''
+      const token = getToken()
+      const isCurrent = () => request.isCurrent() && token === getToken()
+
       try {
-        const metadataResponse = await this.$axios.get(
-          `/api/work/${this.recentwork.work_id}`
-        )
-        const metadata = metadataResponse.data
-
-        const tracksResponse = await this.$axios.get(
-          `/api/tracks/${this.recentwork.work_id}`
-        )
-        this.tree = tracksResponse.data
-
-        const hash = this.recentwork.work_id + '/' + this.recentwork.file_index
-        const queue = []
-
-        // children 还能有 children
-        const pushAudio = (tree) => {
-          for (let i = 0; i < tree.length; i += 1) {
-            if (tree[i].type === 'audio') {
-              queue.push({ ...tree[i] })
-            }
-          }
+        const history = normalizeRecentPlayback(this.recentwork)
+        if (!history) {
+          this.showWarnNotif('无法识别这条播放记录，请从作品详情选择音轨')
+          return
         }
 
-        const makeQueue = (tree) => {
-          for (let i = 0; i < tree.length; i += 1) {
-            if (tree[i].children == null) {
-              if (tree[i].type === 'audio' && tree[i].hash === hash) {
-                pushAudio(tree)
-                return
-              }
-            } else {
-              makeQueue(tree[i].children)
-            }
-          }
-        }
+        const options = { signal: request.signal }
+        const [metadataResponse, tracksResponse] = await Promise.all([
+          this.$axios.get(`/api/work/${history.work_id}`, options),
+          this.$axios.get(`/api/tracks/${history.work_id}`, options)
+        ])
+        if (!isCurrent()) return
 
-        makeQueue(this.tree)
+        const playback = resolveRecentPlayback(tracksResponse.data, history)
+        if (playback.status !== 'ready') {
+          this.showWarnNotif(playback.status === 'ambiguous'
+            ? '找到多个同名音轨，无法安全续播，请从作品详情选择音轨'
+            : '播放记录中的音轨已不存在，请从作品详情选择音轨')
+          return
+        }
 
         this.$store.commit('AudioPlayer/SET_QUEUE', {
-          work: metadata,
-          tracks: queue.concat(),
-          index: queue.findIndex(file => file.hash === hash),
+          work: metadataResponse.data,
+          tracks: playback.tracks,
+          index: playback.index
         })
-
         this.$store.commit('AudioPlayer/PLAY')
       } catch (error) {
-        if (error.response) {
-          this.showErrNotif(
-            error.response.data.error ||
-            `${error.response.status} ${error.response.statusText}`
-          )
-        } else {
-          this.showErrNotif(error.message || error)
+        if (!isCurrent()) return
+        if (error.response?.status === 401) {
+          if (endSession(this)) this.showWarnNotif('会话已失效，请重新登录')
+          return
         }
+        this.showErrNotif(error.response?.data?.error || error.message || error)
+      } finally {
+        request.cancel()
+        if (this.cancelPlaybackRequest === request.cancel) this.cancelPlaybackRequest = null
       }
     },
 
