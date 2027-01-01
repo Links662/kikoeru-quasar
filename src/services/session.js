@@ -15,12 +15,12 @@ import { audioEngine } from './AudioEngine'
  *                    （禁用账号时后端会先断开 socket，socket 的 disconnect 事件和接口
  *                     响应几乎同时到，调用方靠这个返回值去重，避免重复弹提示）
  */
-export function endSession (vm) {
+export function endSession (vm, { saveHistory = false } = {}) {
   const wasLoggedIn = (LocalStorage.getItem('jwt-token') || '') !== ''
 
   // 认证边界：显式停播（播放引擎已和路由解耦，不再有「离开布局顺带销毁播放器」这种副作用）
   const engine = audioEngine()
-  if (engine) engine.stop()
+  if (engine) engine.stop({ saveHistory })
 
   try {
     LocalStorage.set('jwt-token', '')

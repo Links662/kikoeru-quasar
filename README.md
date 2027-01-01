@@ -16,7 +16,8 @@ npm run dev
 ## 检查与构建
 
 ```bash
-npm test           # ESLint
+npm test           # ESLint 和播放器回归测试
+npm run test:player # 仅运行模拟媒体事件和网络请求的播放器测试
 npm run build      # 同时构建 SPA 和 PWA
 npm run build:spa  # 仅生成 dist/spa
 npm run build:pwa  # 仅生成 dist/pwa

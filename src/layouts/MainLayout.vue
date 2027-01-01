@@ -209,35 +209,29 @@ export default {
       }
     },
 
-    // 浮层面板打开时锁住背后页面的滚动，关掉（或切到桌面端抽屉）时解锁。
-    // immediate：直接访问 /work/:id 时，路由守卫会在 Layout 创建前就打开面板
+    // 直接访问 /work/:id 时，路由守卫可能在布局创建前已打开面板。
     mobilePanelOpen: {
       immediate: true,
       handler (open) {
         this.toggleBodyScrollLock(open)
 
-        // 浮层面板占满整个内容区，展开的播放器卡片固定在右下角，两块叠在同
-        // 一块屏幕上会互相遮挡，这里让面板留下、把播放器收回播放条
         if (open === true) this.collapsePlayer()
       }
     },
 
-    // 窗口从浮层档跨到桌面档时先收起面板：Quasar 的抽屉要用新的布局宽度判断
-    // 自己是不是浮层，旧宽度会让它把自己当成浮层并锁死页面滚动
+    // 切到桌面布局前先收起面板，避免抽屉按旧宽度锁住页面滚动。
     isMobilePanel (isMobile, wasMobile) {
       if (wasMobile === true && isMobile === false && this.workId !== null) {
         this.closePanel()
       }
     },
 
-    // 兼容旧 /settings 链接：路由会重定向到 /works?password=1，
-    // 这里打开修改密码对话框并把参数从地址栏清掉。
+    // 兼容旧 /settings 链接重定向携带的 password=1。
     '$route.query.password' (value) {
       if (value === '1') this.openPasswordFromQuery()
     },
 
-    // 弹窗打开时切到别的页面（包括浏览器后退）就收起，避免页面变了弹窗还盖着。
-    // 从 /settings 重定向过来的那次跳转带 password=1，不能在这里关掉。
+    // 普通导航关闭弹窗，旧设置链接重定向除外。
     '$route.path' (to, from) {
       if (to === from || this.$route.query.password === '1') return
       this.passwordOpen = false
@@ -245,8 +239,7 @@ export default {
   },
 
   created () {
-    // 主界面也会保持一条带当前账号身份的 socket 连接，用于接收历史记录等
-    // 只属于当前用户的实时事件。管理员进入 /admin 后沿用同一条连接。
+    // 主站和控制台共用连接，接收当前用户的实时事件。
     const token = this.$q.localStorage.getItem('jwt-token') || ''
     this.$socket.io.opts.query.auth_token = token
 
@@ -271,8 +264,6 @@ export default {
     this.readSharedConfig();
     this.measureChrome();
 
-    // 放在 mounted 里也能用：封面在本布局的 router-view 里渲染，
-    // 这里挂类不晚于首屏封面出现
     this.readNsfwMode();
     this.openPasswordFromQuery();
 
@@ -334,8 +325,6 @@ export default {
       return this.$q.dark.mode === 'auto'
     },
 
-    // 顶部导航只保留业务入口；播放定时、修改密码、控制台、退出登录
-    // 以及封面打码、深色模式都收进了头像菜单。
     navItems () {
       return [
         {
@@ -363,12 +352,10 @@ export default {
       return (item) => item.primary === true
     },
 
-    // 播放器卡片是否正在展开显示
     playerExpanded () {
       return this.playerHide === false && this.hasTrack
     },
 
-    // 移动端详情面板是浮层，打开时要盖住内容并且不让背后页面滚动
     mobilePanelOpen () {
       return this.workId !== null && this.isMobilePanel === true
     },
@@ -377,8 +364,7 @@ export default {
       return this.$q.screen.lt.md
     },
 
-    // 把 header 实际高度通过 CSS 变量暴露给页面，
-    // 页面里的吸顶搜索条要刚好贴在 header 下面（播放器展开时 header 会变高）
+    // 吸顶搜索条需跟随实际顶栏高度。
     layoutStyle () {
       return {
         '--app-header-height': `${this.headerHeight}px`,
@@ -405,7 +391,6 @@ export default {
       this.footerHeight = footer ? footer.offsetHeight : 0;
     },
 
-    // 面板打开期间锁住页面滚动，避免滚动"漏"到底下看不到的列表上
     toggleBodyScrollLock (locked) {
       if (locked === true) {
         document.body.classList.add('work-panel-locked')
@@ -414,13 +399,7 @@ export default {
       }
     },
 
-    // 浮层（中/小屏）详情面板和展开的播放器卡片抢的是同一块屏幕，只能留一个：
-    // 面板打开时把播放器收回底部播放条。反方向见 playerExpanded——展开播放器
-    // 就收起面板；两边都是"后动手的那个留下"，不会出现两个都开着、互相遮挡
-    // 而且播放条还跟着消失（连播放控制都够不到）的状态。
-    //
-    // 只在播放器真的展开时收：hide 的初值就是 false（还没播过也算"展开"），
-    // 这时去写它会让之后第一次播放直接以收起态出现
+    // 移动端面板与播放器后开者优先。未播放时 hide 也为 false，不能提前收起。
     collapsePlayer () {
       if (this.playerExpanded === true) {
         this.SET_HIDE(true)
@@ -431,8 +410,7 @@ export default {
       this.closeWorkPanel();
     },
 
-    // 重复导航不会改变 $route，也就不会触发 App.vue 里的路由监听。
-    // 因此要在路由链接被点击时先收起浮层，再让 Vue Router 决定是否真正跳转。
+    // 重复导航不会触发路由监听，点击链接时先收起浮层。
     handleRouteLinkClick (event) {
       if (event.defaultPrevented || event.button !== 0) return
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -482,10 +460,8 @@ export default {
         })
         .catch((error) => {
           if (error.response) {
-            // 请求已发出，但服务器响应的状态码不在 2xx 范围内
             if (error.response.status === 401) {
-              // token 失效 / 账号被禁用或被删除：清干净本地会话再回登录页
-              // （两个请求同时 401 时只有先到的那个提示）
+              // 并发 401 只提示一次。
               if (endSession(this)) {
                 this.showWarnNotif(error.response.data.error || '登录状态已失效，请重新登录')
               }
@@ -505,10 +481,7 @@ export default {
         })
         .catch((error) => {
           if (error.response) {
-            // 请求已发出，但服务器响应的状态码不在 2xx 范围内
             if (error.response.status === 401) {
-              // token 失效 / 账号被禁用或被删除：清干净本地会话再回登录页
-              // （两个请求同时 401 时只有先到的那个提示）
               if (endSession(this)) {
                 this.showWarnNotif(error.response.data.error || '登录状态已失效，请重新登录')
               }
@@ -537,7 +510,6 @@ export default {
       this.showSuccNotif('已进入跟随系统模式')
     },
 
-    // 从 /settings 重定向过来时打开修改密码对话框，并移除地址栏里的临时参数。
     openPasswordFromQuery () {
       if (this.$route.query.password !== '1') return
 
@@ -547,8 +519,7 @@ export default {
       ignoreNavigationFailure(this.$router.replace({ path: this.$route.path, query }))
     },
 
-    // NSFW 模式：本地偏好，逻辑全在 CSS（body.nsfw-mode .cover-mask），
-    // 所以这里只负责读写 localStorage 和挂类
+    // 封面打码由 body.nsfw-mode .cover-mask 控制。
     readNsfwMode () {
       this.nsfwMode = localStorage.getItem('nsfwMode') === 'true'
       this.applyNsfwMode()
@@ -569,8 +540,7 @@ export default {
     },
 
     logout () {
-      // 主动登出：停播 + 清本地会话 + 断开 socket + 回登录页，细节见 services/session.js
-      endSession(this)
+      endSession(this, { saveHistory: true })
     }
   },
 }

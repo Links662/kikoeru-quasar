@@ -47,6 +47,7 @@ export default {
   // 但"想要"留着，下一首有歌词就自动展开
   lyricsWanted: false,
   sleepTime: null,
+  sleepDeadline: null,
   sleepMode: false,
   rewindSeekTime: 5,
   forwardSeekTime: 30,

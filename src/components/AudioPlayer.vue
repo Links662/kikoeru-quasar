@@ -204,7 +204,6 @@ import { mapState, mapGetters, mapMutations } from 'vuex'
 import { buildCoverUrl } from '../utils/mediaUrl'
 import { ignoreNavigationFailure } from '../utils/navigation'
 
-// 当前播放列表每页固定显示的行数
 const QUEUE_PAGE_SIZE = 4
 
 // 按住这么久后才显示进度环，避免普通点击时闪一下反馈
@@ -254,7 +253,6 @@ export default {
     queue: {
       deep: true,
       handler (queue) {
-        // 删掉最后一条时收起列表
         if (queue.length === 0) {
           if (this.queueOpen === true) this.setQueueOpen(false)
           this.page = 0
@@ -268,19 +266,14 @@ export default {
       }
     },
 
-    // 正在播放的那一首换了（点播 / 上下曲 / 自动切歌）→ 它不在当前页时翻过去。
-    //
-    // 这里看的是"换没换歌"（currentTrack 的引用变没变），而不是下标 queueIndex：
-    // 删掉前面的一条也会让正在播放的那首整个往前挪一位，但播放的还是同一首，
-    // 这时翻页只会把用户从他正在操作的那一页弹走。
+    // 监听曲目引用而非下标，避免删除前序曲目时误翻页。
     currentTrack () {
       if (this.lyricsExpanded === true) {
         this.lyricsExpanded = false
       }
 
       const index = this.queueIndex
-      // 没有选中曲目（队列空 / 正在播放的这首刚被删掉）：留在当前页。
-      // 队列变短导致页码越界由上面的 queue 监听兜底，不用在这里回到第一页
+      // 未选中曲目时保留当前页，越界由 queue 监听处理。
       if (index < 0) return
 
       const start = this.page * QUEUE_PAGE_SIZE
@@ -289,21 +282,18 @@ export default {
       }
     },
 
-    // 展开列表时定位到正在播放的那一页
     queueOpen (open) {
       if (open !== true) return
       this.page = this.queueIndex < 0 ? 0 : Math.floor(this.queueIndex / QUEUE_PAGE_SIZE)
     },
 
-    // 新曲目确实没有歌词时（不是"还在查"）把歌词收起来，按钮同时变灰。
-    // "想要歌词"这个意愿不动，所以下一首有歌词时会自己弹回来
+    // 无歌词时收起面板，但保留偏好，下一首有歌词时恢复。
     lyricUnavailable (missing) {
       if (missing === true && this.lyricsOpen === true) {
         this.setLyricsOpen(false)
       }
     },
 
-    // 又换到有歌词的曲目：如果用户还开着歌词，就自动展开
     hasLyric (hasLyric) {
       if (hasLyric === true && this.lyricsWanted === true && this.lyricsOpen !== true) {
         this.setLyricsOpen(true)
@@ -336,8 +326,7 @@ export default {
       return id ? `/work/${id}` : ""
     },
 
-    // 队列里每一行的封面：整个队列是同一个作品，所以直接用队列封面的小图。
-    // 用 sam（原图的等比缩略图），配合 contain 等比完整显示
+    // 同一队列的曲目共用作品封面。
     thumbCoverUrl() {
       const token = this.$q.localStorage.getItem('jwt-token') || ''
       const id = this.currentWork.id
@@ -361,7 +350,6 @@ export default {
         .map((track, offset) => ({ track, index: start + offset }))
     },
 
-    // 歌词查完了、而这首确实没有：用来把面板收起来
     lyricUnavailable() {
       return this.hasLyric !== true && this.lyricLoading !== true
     },
@@ -427,7 +415,6 @@ export default {
       }, 3000)
     },
 
-    // 松手（change）：把跳转意图交给播放引擎
     onSeekChange(value) {
       clearTimeout(this.seekingTimer)
       this.seekingTimer = null
@@ -454,16 +441,11 @@ export default {
         : h + ":" + m + ":" + s
     },
 
-    // 点整行 = 播放这一条
     onClickTrack(index) {
       this.setTrack(index)
     },
 
-    /**
-     * 长按手势：按住超过 LONG_PRESS[key].fire 就触发对应动作。
-     * 松手可能发生在按钮之外（清空播放列表后没有在播曲目，整个播放器会隐藏），
-     * 所以松手监听挂在 window 上，保证能收尾。
-     */
+    // 长按清空队列可能使播放器消失，须在 window 上监听松手。
     startPress(key) {
       // 计时器触发后会被置空，所以互斥要用 pressHeld 而不是 pressTimer
       if (this.pressHeld === true) return
@@ -598,8 +580,7 @@ export default {
       }
     },
 
-    // 完整歌词和播放列表都占用封面区域。从完整歌词切到列表时先退出完整歌词，
-    // 否则 queueOpen 虽然变成 true，列表仍会被模板里的 !lyricsExpanded 隐藏。
+    // 完整歌词和列表共用封面区域，打开列表前先退出完整歌词。
     toggleQueueView() {
       if (this.lyricsExpanded === true) {
         this.collapseFullLyrics()
@@ -610,7 +591,6 @@ export default {
       this.toggleQueue()
     },
 
-    // 模板里用：按住的按钮显示进度环，任何图标都保持原样
     isPressing(key) {
       return this.pressHeld === true &&
         this.pressProgressVisible === true &&
@@ -636,10 +616,7 @@ export default {
       this.showLyrics()
     },
 
-    /**
-     * 点上/下箭头把某条曲目挪一位。拖动已取消，鼠标和触摸都走这里。
-     * 正在播放的那条跟着自己的曲目走（只换下标，不换曲目），所以播放不中断。
-     */
+    // 移动曲目只改变下标，不更换播放源。
     moveTrack(index, offset) {
       const newIndex = index + offset
       if (newIndex < 0 || newIndex >= this.queue.length) return
@@ -663,13 +640,11 @@ export default {
       if (targetPage !== this.page) this.page = targetPage
     },
 
-    // 翻页：只改当前页，不动队列
     goPage(target) {
       this.page = Math.min(Math.max(target, 0), this.pageCount - 1)
     },
 
-    // 列表里显示的标题：去掉音频扩展名。它是文件管理信息，占着宽度，
-    // 还容易把断行点挤到很难看的位置。完整文件名仍保留在行的 aria-label 中。
+    // 省略扩展名以节省空间，aria-label 保留完整文件名。
     shortTitle(title) {
       return String(title || '').replace(/\.(mp3|wav|flac|m4a|aac|ogg|opus|wma)$/i, '')
     },

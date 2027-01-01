@@ -96,6 +96,7 @@ const mutations = {
     state.lyricsWanted = false;
     state.seekTime = -1;
     state.sleepTime = null;
+    state.sleepDeadline = null;
     state.sleepMode = false;
   },
 
@@ -194,12 +195,14 @@ const mutations = {
     state.lyricsOpen = wanted;
   },
 
-  SET_SLEEP_TIMER(state, time) {
+  SET_SLEEP_TIMER(state, { time, deadline }) {
     state.sleepTime = time;
+    state.sleepDeadline = deadline;
     state.sleepMode = true;
   },
   CLEAR_SLEEP_MODE(state) {
     state.sleepTime = null;
+    state.sleepDeadline = null;
     state.sleepMode = false;
   },
 

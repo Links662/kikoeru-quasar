@@ -155,6 +155,7 @@ export default {
 
   data () {
     return {
+      now: Date.now(),
       customTime: '',
       timerMode: 'duration',
       timerModeOptions: [
@@ -175,6 +176,7 @@ export default {
   computed: {
     ...mapState('AudioPlayer', [
       'sleepTime',
+      'sleepDeadline',
       'sleepMode'
     ]),
 
@@ -183,11 +185,11 @@ export default {
     },
 
     activeTimeInfo () {
-      return this.getTimeInfo(this.sleepTime)
+      return this.getTimeInfo(this.sleepDeadline)
     },
 
     customTimeInfo () {
-      return this.getTimeInfo(this.customTime)
+      return this.getTimeInfo(this.customDeadline(this.now))
     },
 
     canStartTimer () {
@@ -199,8 +201,14 @@ export default {
 
   mounted () {
     try {
-      if (this.$q.sessionStorage.getItem('sleepMode')) {
-        this.SET_SLEEP_TIMER(this.$q.sessionStorage.getItem('sleepTime'))
+      const storage = this.$q.sessionStorage
+      storage.remove('sleepMode')
+      storage.remove('sleepTime')
+      const deadline = storage.getItem('sleepDeadline')
+      if (!Number.isSafeInteger(deadline) || deadline <= Date.now() || Number.isNaN(new Date(deadline).getTime())) {
+        storage.remove('sleepDeadline')
+      } else if (!this.sleepMode) {
+        this.SET_SLEEP_TIMER({ time: this.formatTime(new Date(deadline)), deadline })
       }
     } catch {
       // Session Storage 不可用时，定时器仍保留在内存状态中。
@@ -208,11 +216,17 @@ export default {
   },
 
   watch: {
-    modelValue (visible) {
-      if (!visible) return
+    modelValue: {
+      immediate: true,
+      handler (visible, previous, onCleanup) {
+        if (!visible) return
 
-      this.customTime = ''
-      this.timerMode = 'duration'
+        this.customTime = ''
+        this.timerMode = 'duration'
+        this.now = Date.now()
+        const timer = setInterval(() => { this.now = Date.now() }, 1000)
+        onCleanup(() => clearInterval(timer))
+      }
     }
   },
 
@@ -222,36 +236,33 @@ export default {
       'CLEAR_SLEEP_MODE'
     ]),
 
-    getTimeAfter (minutes) {
-      const target = new Date(Date.now() + minutes * 60 * 1000)
-      return this.formatTime(target)
-    },
-
     formatTime (date) {
       const hours = date.getHours().toString().padStart(2, '0')
       const minutes = date.getMinutes().toString().padStart(2, '0')
       return `${hours}:${minutes}`
     },
 
-    getTimeInfo (time) {
-      const matched = /^(\d{1,2}):(\d{1,2})$/.exec(time)
+    customDeadline (now) {
+      const matched = /^(\d{1,2}):(\d{1,2})$/.exec(this.customTime)
       if (matched === null) return null
 
       const hours = Number(matched[1])
       const minutes = Number(matched[2])
       if (hours > 23 || minutes > 59) return null
 
-      const now = new Date()
       const target = new Date(now)
-      target.setSeconds(0, 0)
-      target.setHours(hours, minutes)
-
-      const isTomorrow = target.getTime() <= now.getTime()
-      if (isTomorrow) {
+      target.setHours(hours, minutes, 0, 0)
+      if (target.getTime() <= now) {
         target.setDate(target.getDate() + 1)
       }
+      return target.getTime()
+    },
 
-      const delayMinutes = Math.max(1, Math.ceil((target.getTime() - now.getTime()) / 60000))
+    getTimeInfo (deadline) {
+      if (!Number.isFinite(deadline) || deadline <= this.now) return null
+
+      const isTomorrow = new Date(deadline).toDateString() !== new Date(this.now).toDateString()
+      const delayMinutes = Math.ceil((deadline - this.now) / 60000)
       const delayHours = Math.floor(delayMinutes / 60)
       const remainingMinutes = delayMinutes % 60
       let delayLabel = `${delayMinutes} 分钟`
@@ -275,25 +286,16 @@ export default {
     startTimer () {
       if (!this.canStartTimer) return
 
-      if (this.timerMode === 'custom') {
-        if (this.customTimeInfo) {
-          this.setSleepTimer(this.customTime)
-        }
-        return
-      }
+      const now = Date.now()
+      const deadline = this.timerMode === 'custom'
+        ? this.customDeadline(now)
+        : now + this.selectedQuickDuration.minutes * 60000
+      if (!Number.isFinite(deadline) || deadline <= now) return
 
-      this.setSleepAfter(this.selectedQuickDuration.minutes)
-    },
-
-    setSleepAfter (minutes) {
-      this.setSleepTimer(this.getTimeAfter(minutes))
-    },
-
-    setSleepTimer (time) {
-      this.SET_SLEEP_TIMER(time)
+      const time = this.formatTime(new Date(deadline))
+      this.SET_SLEEP_TIMER({ time, deadline })
       try {
-        this.$q.sessionStorage.set('sleepTime', time)
-        this.$q.sessionStorage.set('sleepMode', true)
+        this.$q.sessionStorage.set('sleepDeadline', deadline)
       } catch {
         // Session Storage 不可用时，定时器仍保留在内存状态中。
       }
@@ -304,8 +306,7 @@ export default {
     clearSleepTimer () {
       this.CLEAR_SLEEP_MODE()
       try {
-        this.$q.sessionStorage.set('sleepTime', null)
-        this.$q.sessionStorage.set('sleepMode', false)
+        this.$q.sessionStorage.remove('sleepDeadline')
       } catch {
         // Session Storage 不可用时，定时器仍保留在内存状态中。
       }
