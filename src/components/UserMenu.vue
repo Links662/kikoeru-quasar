@@ -47,8 +47,8 @@
       @show="clearPendingAction"
       @hide="runPendingAction"
     >
-      <q-card flat class="user-menu__card app-surface app-text">
-        <q-card-section class="q-pa-sm">
+      <q-card flat class="user-menu__card app-surface app-text q-px-sm">
+        <q-card-section class="q-py-sm">
           <div class="row q-col-gutter-sm">
             <div
               v-for="tile in quickTiles"
@@ -77,7 +77,7 @@
 
         <q-separator />
 
-        <q-list dense>
+        <q-list dense class="q-pb-sm">
           <q-item class="user-menu__item" clickable v-ripple @click="openSleep">
             <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="schedule" />
@@ -298,10 +298,9 @@ export default {
   color: var(--app-text);
 }
 
-// 快捷按钮图标列在菜单左侧 26px、文字列在 62px（卡片 16 + 按钮左内边距 10）；
-// 下方入口沿用同一网格：列表左内边距 26px + 头像列 36px = 文字列 62px。
+// 卡片的 q-px-sm 已提供 8px 外侧留白；列表补足 18px，保持原有图标和文字列位置。
 :global(.user-menu__item) {
-  padding-left: 26px;
+  padding-left: 18px;
 }
 
 :global(.user-menu__item-avatar) {
