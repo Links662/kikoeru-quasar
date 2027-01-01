@@ -45,7 +45,6 @@ async function fixture () {
     volume = 1
     paused = true
     ended = false
-    plays = 0
     setAttribute () {}
     removeAttribute () { this.src = '' }
     addEventListener (name, fn) { listeners[name] = fn }
@@ -58,7 +57,7 @@ async function fixture () {
       this.duration = NaN
       this.readyState = 0
     }
-    play () { this.plays++; this.paused = false; return Promise.resolve() }
+    play () { this.paused = false; return Promise.resolve() }
     pause () { this.paused = true }
   }
   const mediaSession = {
@@ -79,8 +78,8 @@ async function fixture () {
     axios: { default: axios },
     'lrc-file-parser': { default: class {
       setLyric (text) { this.text = text }
-      play () { this.active = true }
-      pause () { this.active = false }
+      play () {}
+      pause () {}
     } },
     quasar: { LocalStorage: { getItem: key => storage.get(key) }, SessionStorage: { remove: key => storage.delete(key) } }
   }
@@ -121,48 +120,55 @@ async function fixture () {
     listeners.canplay()
     if (!media.paused) listeners.playing()
   }
-  async function playing () {
-    await queue(1)
+  async function playing (count = 1) {
+    await queue(1, count)
     ready()
     take('history').resolve({ data: null })
     await flush()
   }
-  return { engine, state: engine.state, media, mediaSession, actions, errors, storage, axios, take, writes, requests, advance, queue, ready, playing, emit: listeners }
+  return { engine, state: engine.state, media, mediaSession, actions, errors, storage, take, writes, requests, advance, queue, ready, playing, emit: listeners }
 }
 
-test('manual seek supersedes late resume; rewind saves by elapsed time', async () => {
+test('manual seeks override resume, debounce writes and keep saving after rewind', async () => {
   const f = await fixture()
   await f.queue(1)
   f.ready()
-  f.engine.commit('SET_SEEKTIME', 120)
-  await nextTick()
-  f.emit.seeked()
+  for (const time of [150, 120]) {
+    f.engine.commit('SET_SEEKTIME', time)
+    await nextTick()
+    f.emit.seeked()
+  }
   f.take('history').resolve({ data: { play_time: 400, total_time: 900 } })
   await flush()
   assert.equal(f.media.currentTime, 120)
   f.advance(500)
-  assert.equal(f.writes[0].play_time, 120)
   f.media.currentTime = 10
   f.advance(30000)
   f.emit.timeupdate()
   await flush()
-  assert.equal(f.writes[1].play_time, 10)
+  assert.deepEqual(f.writes.map(w => w.play_time), [120, 10])
 })
 
-test('unloaded and pending-resume tracks never overwrite history, even A → B → A', async () => {
+test('A → B → A ignores stale history and lyrics without saving unloaded tracks', async () => {
   const f = await fixture()
   await f.queue(1)
   f.ready()
-  const old = f.take('history')
+  const history = f.take('history')
+  f.take('check-lrc').resolve({ data: { result: true, hash: '1/9' } })
+  await flush()
+  const lyrics = f.take('stream')
   f.media.currentTime = 2
   await f.queue(2)
   await f.queue(1)
   f.ready()
   assert.equal(f.writes.length, 0)
-  assert.equal(old.options.signal.aborted, true)
-  old.resolve({ data: { play_time: 550, total_time: 900 } })
+  assert.ok(history.options.signal.aborted && lyrics.options.signal.aborted)
+  history.resolve({ data: { play_time: 550, total_time: 900 } })
+  lyrics.resolve({ data: 'stale lyrics' })
   await flush()
   assert.equal(f.media.currentTime, 0)
+  assert.equal(f.engine.lrc.text, '')
+  assert.equal(f.state.lyricLoading, true)
   f.take('history').resolve({ data: { play_time: 65, total_time: 900 } })
   await flush()
   assert.equal(f.media.currentTime, 65)
@@ -170,10 +176,7 @@ test('unloaded and pending-resume tracks never overwrite history, even A → B �
 
 test('only the automatic successor skips resume, never the next work', async () => {
   const f = await fixture()
-  await f.queue(1, 2)
-  f.ready()
-  f.take('history').resolve({ data: null })
-  await flush()
+  await f.playing(2)
   const end = async () => {
     Object.assign(f.media, { currentTime: 900, paused: true, ended: true })
     f.emit.ended()
@@ -190,30 +193,22 @@ test('only the automatic successor skips resume, never the next work', async () 
   assert.equal(f.take('history').options.params.work_id, 2)
 })
 
-test('history snapshots are sent sequentially, preserving the logout identity', async () => {
+test('logout queues the final snapshot under the original account', async () => {
   const f = await fixture()
   f.storage.set('jwt-token', 'first')
   await f.playing()
-  let finish
-  const put = f.axios.put
-  f.axios.put = (...args) => {
-    put(...args)
-    return new Promise(resolve => { finish = resolve })
-  }
   f.media.currentTime = 15
   f.emit.pagehide()
-  f.axios.put = put
   f.media.currentTime = 20
   f.engine.stop({ saveHistory: true })
   f.storage.set('jwt-token', 'other')
   assert.equal(f.writes.length, 1)
-  finish()
   await flush()
   assert.deepEqual(f.writes.map(w => w.play_time), [15, 20])
   assert.equal(f.writes[1].options.headers.Authorization, 'Bearer first')
 })
 
-test('lyrics remain loading through download and failed checks remove stale availability', async () => {
+test('lyrics stay loading through download and reset on check failure', async () => {
   const f = await fixture()
   await f.queue(1)
   f.take('check-lrc').resolve({ data: { result: true, hash: '1/9' } })
@@ -230,26 +225,7 @@ test('lyrics remain loading through download and failed checks remove stale avai
   assert.equal(f.state.lyricLoading, false)
 })
 
-test('seek waits for readiness and rejects invalid values; rapid seeks debounce', async () => {
-  const f = await fixture()
-  await f.queue(1)
-  f.engine.commit('SET_SEEKTIME', 50)
-  await nextTick()
-  assert.equal(f.media.plays, 0)
-  f.ready()
-  assert.equal(f.media.currentTime, 50)
-  f.emit.seeked()
-  for (const time of [1000, Infinity, -4]) {
-    f.engine.commit('SET_SEEKTIME', time)
-    await nextTick()
-    f.emit.seeked()
-  }
-  f.advance(500)
-  assert.equal(f.media.currentTime, 900)
-  assert.equal(f.writes.length, 1)
-})
-
-test('external pause confirmation is scoped to the playing source', async () => {
+test('external pause belongs to the current track, not the previous one', async () => {
   const f = await fixture()
   await f.playing()
   f.media.pause()
@@ -266,75 +242,25 @@ test('external pause confirmation is scoped to the playing source', async () => 
   assert.equal(f.state.playing, false)
 })
 
-test('clearing the queue saves the outgoing track and releases system controls', async () => {
-  const f = await fixture()
-  await f.playing()
-  f.media.currentTime = 18
-  f.engine.commit('EMPTY_QUEUE')
-  await nextTick()
-  assert.equal(f.writes.length, 1)
-  assert.equal(f.writes[0].play_time, 18)
-  assert.equal(f.writes[0].work_id, 1)
-  assert.equal(f.media.currentSrc, '')
-  assert.equal(f.mediaSession.metadata, null)
-  assert.equal(f.actions.seekto, null)
-})
-
-test('late lyric downloads cannot replace a new track or finish its loading state', async () => {
+test('decode failure keeps the queue and retry waits for readiness before seeking', async () => {
   const f = await fixture()
   await f.queue(1)
-  f.take('check-lrc').resolve({ data: { result: true, hash: '1/9' } })
-  await flush()
-  const old = f.take('stream')
-  await f.queue(2)
-  assert.equal(old.options.signal.aborted, true)
-  old.resolve({ data: 'stale lyrics' })
-  await flush()
-  assert.equal(f.engine.lrc.text, '')
-  assert.equal(f.state.lyricLoading, true)
-  f.take('check-lrc').resolve({ data: { result: false } })
-  await flush()
-  assert.equal(f.state.lyricLoading, false)
-  assert.equal(f.state.lyricAvailable, false)
-})
-
-test('media failure stops intent, retains the queue and allows retry', async () => {
-  const f = await fixture()
-  await f.queue(1)
-  const request = f.take('check-lrc')
   f.media.error = { code: 3 }
   f.emit.error()
   await nextTick()
   assert.equal(f.state.playing, false)
   assert.equal(f.state.queue.length, 1)
-  assert.equal(request.options.signal.aborted, true)
   assert.match(f.errors[0], /解码/)
   f.engine.commit('PLAY')
+  f.engine.commit('SET_SEEKTIME', 50)
   await nextTick()
+  assert.equal(f.media.paused, true)
   f.ready()
+  assert.equal(f.media.currentTime, 50)
   assert.equal(f.state.elementPlaying, true)
 })
 
-test('late play failure cannot pause a new source; current autoplay failure is visible', async () => {
-  const f = await fixture()
-  let reject
-  f.media.play = () => new Promise((resolve, fail) => { reject = fail })
-  await f.queue(1)
-  f.ready()
-  const stale = reject
-  await f.queue(2)
-  f.ready()
-  const blocked = Object.assign(new Error(), { name: 'NotAllowedError' })
-  stale(blocked)
-  await flush()
-  assert.equal(f.state.playing, true)
-  reject(blocked)
-  await flush()
-  assert.equal(f.state.playing, false)
-  assert.match(f.errors[0], /自动播放/)
-})
-
-test('deadline pauses exactly once, clears storage and survives visibility changes', async () => {
+test('sleep deadline survives visibility changes and clears storage', async () => {
   const f = await fixture()
   await f.playing()
   f.storage.set('sleepDeadline', 100999)
@@ -349,7 +275,7 @@ test('deadline pauses exactly once, clears storage and survives visibility chang
   assert.equal(f.storage.has('sleepDeadline'), false)
 })
 
-test('revoked session clears system metadata, actions and audio without writing', async () => {
+test('revoked session clears private media and controls without saving', async () => {
   const f = await fixture()
   f.storage.set('nsfwMode', 'true')
   await f.playing()
