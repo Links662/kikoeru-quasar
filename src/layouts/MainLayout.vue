@@ -13,15 +13,19 @@
             class="row items-center no-wrap text-white text-weight-bold"
             aria-label="Kikoeru 首页"
           >
-            <img
-              class="col-auto row items-center justify-center no-wrap"
+            <span
+              class="nav-logo-tile col-auto row items-center justify-center no-wrap"
               :class="$q.screen.gt.xs ? 'q-mr-sm' : ''"
-              src="~assets/logo.png"
-              alt=""
-              width="28"
-              height="28"
-              draggable="false"
+              aria-hidden="true"
             >
+              <img
+                src="~assets/logo.png"
+                alt=""
+                width="28"
+                height="28"
+                draggable="false"
+              >
+            </span>
             <span class="gt-xs">Kikoeru</span>
           </router-link>
         </q-toolbar-title>
@@ -578,6 +582,16 @@ export default {
 
 
 <style lang="scss" scoped>
+// 导航栏 logo 的粉色圆角矩形底由代码绘制，图片本体保持透明；
+// Quasar 的 rounded-borders 固定 4px 且主题色里没有这个粉色，
+// 无法用工具类还原设计，因此只补最小范围的尺寸、底色和圆角，
+// 内部布局与居中仍交给 Quasar 的 row / items-center / justify-center。
+.nav-logo-tile {
+  width: 32px;
+  height: 32px;
+  background: #ffc7d9;
+  border-radius: 7px;
+}
 
 .logout-dialog {
   width: min(360px, calc(100vw - 32px));
