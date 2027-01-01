@@ -83,7 +83,13 @@
             </q-item-section>
             <q-item-section>{{ sleepLabel }}</q-item-section>
             <q-item-section side>
-              <q-icon name="chevron_right" aria-hidden="true" />
+              <div class="row items-center no-wrap">
+                <span
+                  v-if="sleepMode"
+                  class="text-body2 q-mr-sm"
+                >已开启</span>
+                <q-icon name="chevron_right" size="sm" aria-hidden="true" />
+              </div>
             </q-item-section>
           </q-item>
 
@@ -166,10 +172,6 @@ export default {
     sleepMode: {
       type: Boolean,
       default: false
-    },
-    sleepTime: {
-      type: String,
-      default: ''
     }
   },
 

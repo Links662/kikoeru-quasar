@@ -53,7 +53,6 @@
           :is-dark="themeIsDark"
           :theme-auto="themeAuto"
           :sleep-mode="sleepMode"
-          :sleep-time="sleepTime || ''"
           @toggle-nsfw="toggleNsfwMode"
           @toggle-theme="toggleThemeMode"
           @auto-theme="activateThemeAutoMode"
@@ -312,8 +311,7 @@ export default {
 
     ...mapState('AudioPlayer', {
       playerHide: 'hide',
-      sleepMode: 'sleepMode',
-      sleepTime: 'sleepTime'
+      sleepMode: 'sleepMode'
     }),
 
     ...mapGetters('AudioPlayer', [
