@@ -285,10 +285,7 @@ export default {
 
 // QMenu 会被 teleport 到 body，Vue 不会把本组件的 scoped data-v 属性加到
 // q-menu 根节点上；宽度、圆角和按钮样式必须用 :global 才能命中。
-// 之前 .user-menu[data-v-xxx] 从未匹配，菜单回退到 QMenu 的 max-content，
-// 所以移动端没有按 100vw - 24px 撑开。
-// 桌面端宽度 280px：两列按钮各约 120px，内容宽约 100px；
-// 图标 24px + 间距 12px + 四字标签 56px = 92px，容纳后仍有余量，避免换行。
+// 280px 可容纳两列快捷按钮，窄屏下随可用宽度收缩。
 :global(.q-menu.user-menu) {
   width: 280px;
   max-width: calc(100vw - 24px);
@@ -310,11 +307,5 @@ export default {
 :global(.user-menu__item-avatar) {
   min-width: 36px;
   padding-right: 12px;
-}
-
-@media (max-width: $breakpoint-xs-max) {
-  :global(.q-menu.user-menu) {
-    width: calc(100vw - 24px);
-  }
 }
 </style>
