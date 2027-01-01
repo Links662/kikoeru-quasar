@@ -77,8 +77,18 @@
         <q-separator />
 
         <q-list>
-          <q-item clickable v-ripple @click="openPassword">
-            <q-item-section avatar>
+          <q-item class="user-menu__item" clickable v-ripple @click="openSleep">
+            <q-item-section avatar class="user-menu__item-avatar">
+              <q-icon name="schedule" />
+            </q-item-section>
+            <q-item-section>{{ sleepLabel }}</q-item-section>
+            <q-item-section side>
+              <q-icon name="chevron_right" aria-hidden="true" />
+            </q-item-section>
+          </q-item>
+
+          <q-item class="user-menu__item" clickable v-ripple @click="openPassword">
+            <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="vpn_key" />
             </q-item-section>
             <q-item-section>修改密码</q-item-section>
@@ -87,8 +97,15 @@
             </q-item-section>
           </q-item>
 
-          <q-item v-if="isAdmin" clickable v-ripple to="/admin" @click="closeMenu">
-            <q-item-section avatar>
+          <q-item
+            v-if="isAdmin"
+            class="user-menu__item"
+            clickable
+            v-ripple
+            to="/admin"
+            @click="closeMenu"
+          >
+            <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="tune" />
             </q-item-section>
             <q-item-section>控制台</q-item-section>
@@ -99,8 +116,13 @@
 
           <template v-if="authEnabled">
             <q-separator />
-            <q-item clickable v-ripple class="text-app-danger" @click="requestLogout">
-              <q-item-section avatar>
+            <q-item
+              class="user-menu__item text-app-danger"
+              clickable
+              v-ripple
+              @click="requestLogout"
+            >
+              <q-item-section avatar class="user-menu__item-avatar">
                 <q-icon name="logout" />
               </q-item-section>
               <q-item-section>退出登录</q-item-section>
@@ -184,7 +206,6 @@ export default {
     },
 
     sleepLabel () {
-      if (this.sleepMode && this.sleepTime) return `播放定时 · ${this.sleepTime}`
       return '播放定时'
     },
 
@@ -211,17 +232,6 @@ export default {
           ariaLabel: themeLabel,
           action: () => this.$emit('toggle-theme'),
           holdAction: () => this.$emit('auto-theme')
-        },
-        {
-          key: 'sleep',
-          icon: 'schedule',
-          label: this.sleepLabel,
-          active: this.sleepMode,
-          fullWidth: true,
-          ariaLabel: this.sleepMode
-            ? `播放定时，已开启${this.sleepTime ? ` · ${this.sleepTime}` : ''}`
-            : '播放定时，未开启',
-          action: () => this.openSleep()
         }
       ]
     }
@@ -284,6 +294,17 @@ export default {
   border-radius: $cover-card-border-radius;
   background: color-mix(in srgb, var(--app-text) 8%, transparent);
   color: var(--app-text);
+}
+
+// 快捷按钮图标列在菜单左侧 28px、文字列在 64px；
+// Quasar 没有对应的列表间距工具类，这里通过公开 class 让下方入口沿用同一网格。
+:global(.user-menu__item) {
+  padding-left: 28px;
+}
+
+:global(.user-menu__item-avatar) {
+  min-width: 36px;
+  padding-right: 12px;
 }
 
 @media (max-width: $breakpoint-xs-max) {
