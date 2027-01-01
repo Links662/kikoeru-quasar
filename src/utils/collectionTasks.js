@@ -1,7 +1,7 @@
 export const COLLECTION_SCAN_EVENTS = Object.freeze({
-  state: 'SCAN_STATE',
-  pageOpened: 'ON_SCANNER_PAGE',
-  kill: 'KILL_SCAN_PROCESS'
+  SCAN_STATE: 'SCAN_STATE',
+  ON_SCANNER_PAGE: 'ON_SCANNER_PAGE',
+  KILL_SCAN_PROCESS: 'KILL_SCAN_PROCESS'
 })
 
 export const COLLECTION_TASKS_BY_KIND = Object.freeze({

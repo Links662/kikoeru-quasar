@@ -1,4 +1,4 @@
-// 曲目自己的字段（和后端 /api/tracks 返回的 audio 节点一致）。
+// 内部队列模型；SET_QUEUE 将 /api/tracks 的媒体 URL 字段映射到这里。
 // 队列里所有曲目都属于同一个作品，作品级的字段（作品名、社团、R18）只在
 // queueWork 上存一份，不往每个 track 上抄。
 export const EMPTY_TRACK = {

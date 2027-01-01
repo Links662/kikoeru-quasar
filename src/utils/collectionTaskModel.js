@@ -63,50 +63,53 @@ export const createCollectionTaskCounters = () => ({
   total: null
 })
 
-/**
- * @param {Partial<CollectionTask>} task
- * @returns {CollectionTask}
- */
-export const normalizeCollectionTask = (task = {}) => ({
+const fromScanLogDto = ({ work_id: workId, id, timestamp, level, type, message }) => ({
+  id, timestamp, level, type, message,
+  ...(workId == null ? {} : { workId })
+})
+
+const fromScanWorkDto = ({ work_id: workId, result, logs }) => ({
+  workId, result, logs: asArray(logs).map(fromScanLogDto)
+})
+
+const fromScanResultDto = ({ work_id: workId, result, count, log }) => ({
+  workId, result, count, log: log ? fromScanLogDto(log) : null
+})
+
+const fromScanTaskDto = task => ({
   id: task.id ?? null,
   kind: task.kind ?? null,
-  source: task.source ? { ...task.source } : null,
+  source: task.source ? {
+    type: task.source.type,
+    ...(task.source.type === 'automation' ? { automationId: task.source.automation_id } : {})
+  } : null,
   status: task.status ?? null,
-  queuedAt: task.queuedAt ?? null,
-  startedAt: task.startedAt ?? null,
-  finishedAt: task.finishedAt ?? null,
+  queuedAt: task.queued_at ?? null,
+  startedAt: task.started_at ?? null,
+  finishedAt: task.finished_at ?? null,
   phase: task.phase ?? null,
-  tasks: asArray(task.tasks),
-  failedTasks: asArray(task.failedTasks),
-  completedTasks: asArray(task.completedTasks),
-  mainLogs: asArray(task.mainLogs),
-  results: asArray(task.results)
+  tasks: asArray(task.tasks).map(fromScanWorkDto),
+  failedTasks: asArray(task.failed_tasks).map(fromScanWorkDto),
+  completedTasks: asArray(task.completed_tasks).map(fromScanWorkDto),
+  mainLogs: asArray(task.main_logs).map(fromScanLogDto),
+  results: asArray(task.results).map(fromScanResultDto),
+  summary: task.summary ? {
+    stages: asArray(task.summary.stages).map(({ stage, succeeded, skipped, failed, pending }) => ({
+      stage: stage === 'tag_translations' ? 'tagTranslations' : stage,
+      succeeded, skipped, failed, pending
+    }))
+  } : null
 })
 
-export const normalizeCollectionTaskQueue = queue => (
-  asArray(queue)
-    .filter(Boolean)
-    .map(normalizeCollectionTask)
-)
-
-const normalizeCollectionTaskCounters = (counters = {}) => ({
-  ...createCollectionTaskCounters(),
-  ...counters
-})
-
-/**
- * @param {Partial<CollectionScanState>} state
- * @returns {CollectionScanState}
- */
-export const normalizeCollectionScanState = (state = {}) => ({
+/** @returns {CollectionScanState} */
+export const fromScanStateDto = (state = {}) => ({
   revision: Number.isInteger(state.revision) ? state.revision : 0,
-  currentTask: state.currentTask
-    ? normalizeCollectionTask(state.currentTask)
-    : null,
-  queue: normalizeCollectionTaskQueue(state.queue),
-  counters: normalizeCollectionTaskCounters(state.counters)
+  currentTask: state.current_task ? fromScanTaskDto(state.current_task) : null,
+  queue: asArray(state.queue).filter(Boolean).map(fromScanTaskDto),
+  counters: {
+    ...createCollectionTaskCounters(),
+    ...state.counters
+  }
 })
 
-export const createCollectionScanState = () => (
-  normalizeCollectionScanState()
-)
+export const createCollectionScanState = () => fromScanStateDto()

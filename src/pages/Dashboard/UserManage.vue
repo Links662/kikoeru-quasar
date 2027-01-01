@@ -604,7 +604,7 @@ export default {
           this.showSuccNotif('用户信息已修改')
 
           // 修改自己的用户组后，原会话的权限不再有效。
-          if (response.data.self && response.data.groupChanged) {
+          if (response.data.self && response.data.group_changed) {
             endSession(this)
           } else {
             this.requestUsers()

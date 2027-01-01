@@ -37,7 +37,7 @@ export default {
   },
 
   props: {
-    workid: {
+    workId: {
       type: Number,
       required: true
     }
@@ -46,7 +46,7 @@ export default {
   data () {
     return {
       metadata: {
-        id: this.workid,
+        id: this.workId,
         circle: {}
       },
       tree: []
@@ -54,7 +54,7 @@ export default {
   },
 
   watch: {
-    workid () {
+    workId () {
       this.reset()
     }
   },
@@ -75,7 +75,7 @@ export default {
 
     reset () {
       this.metadata = {
-        id: this.workid,
+        id: this.workId,
         circle: {}
       }
       this.tree = []
@@ -83,15 +83,15 @@ export default {
     },
 
     async requestData () {
-      const workid = this.workid
+      const workId = this.workId
 
       try {
-        const metadataResponse = await this.$axios.get(`/api/work/${workid}`)
-        if (workid !== this.workid) return // 期间已经切到别的作品，丢弃这次结果
+        const metadataResponse = await this.$axios.get(`/api/work/${workId}`)
+        if (workId !== this.workId) return // 期间已经切到别的作品，丢弃这次结果
         this.metadata = metadataResponse.data
 
-        const tracksResponse = await this.$axios.get(`/api/tracks/${workid}`)
-        if (workid !== this.workid) return
+        const tracksResponse = await this.$axios.get(`/api/tracks/${workId}`)
+        if (workId !== this.workId) return
         this.tree = tracksResponse.data
       } catch (error) {
         if (error.response) {

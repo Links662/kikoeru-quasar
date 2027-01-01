@@ -51,7 +51,7 @@
           这里只显示已标记收听状态的作品。
         </div>
         <q-list bordered separator v-if="visibleWorks.length">
-          <FavListItem v-for="work in visibleWorks" :key="work.id" :workid="work.id" :metadata="work"
+          <FavListItem v-for="work in visibleWorks" :key="work.id" :work-id="work.id" :metadata="work"
             @deleteItem="removeFavItem"></FavListItem>
         </q-list>
         <div class="row justify-center q-my-sm" v-if="pagination.totalPages > 1">
@@ -74,6 +74,7 @@ import FavListItem from 'components/FavListItem'
 import SortControl from 'components/SortControl'
 import NotifyMixin from '../mixins/Notification.js'
 import { peekUserWorkRecord } from '../services/userWorkRecord'
+import { parseReviewSort, REVIEW_SORT_OPTIONS } from '../utils/reviewSort'
 
 export default {
   name: 'Favourites',
@@ -97,22 +98,6 @@ export default {
   },
 
   data() {
-    const storedSort = localStorage.getItem("sortByFavourites");
-    let sortOption = null;
-    if (storedSort) {
-      try {
-        sortOption = JSON.parse(storedSort);
-      } catch {
-        localStorage.removeItem('sortByFavourites');
-      }
-    }
-    else {
-      sortOption = {
-        label: '标记时间',
-        order: 'updatedAt',
-        sort: 'desc'
-      }
-    }
     return {
       pageTitle: '收听进度',
       progressFilter: 'marked',
@@ -126,29 +111,8 @@ export default {
       works: [],
       requestId: 0,
       pagination: { currentPage: 1, pageSize: 12, totalCount: 0, totalPages: 1 },
-      sortBy: sortOption,
-      sortOptions: [
-        {
-          label: '标记时间',
-          order: 'updatedAt',
-          sort: 'desc'
-        },
-        {
-          label: '评价排序',
-          order: 'rating',
-          sort: 'desc'
-        },
-        {
-          label: '发布时间',
-          order: 'release',
-          sort: 'desc'
-        },
-        {
-          label: '销量排序',
-          order: 'dl_count',
-          sort: 'desc'
-        }
-      ]
+      sortBy: parseReviewSort(localStorage.getItem('sortByFavourites')),
+      sortOptions: REVIEW_SORT_OPTIONS
     }
   },
 
@@ -234,7 +198,7 @@ export default {
     requestWorksQueue () {
       const currentRequestId = ++this.requestId
       const params = {
-        order: this.sortBy.order,
+        sort_by: this.sortBy.order,
         sort: this.sortBy.sort,
         page: this.pagination.currentPage
       }
@@ -244,12 +208,12 @@ export default {
           if (currentRequestId !== this.requestId) return
           const works = response.data.works
           const pagination = response.data.pagination
-          const totalCount = Number(pagination.totalCount) || 0
+          const totalCount = Number(pagination.total_count) || 0
           this.works = works
-          this.pagination.currentPage = pagination.currentPage
-          this.pagination.pageSize = pagination.pageSize
+          this.pagination.currentPage = pagination.current_page
+          this.pagination.pageSize = pagination.page_size
           this.pagination.totalCount = totalCount
-          this.pagination.totalPages = Math.max(1, Math.ceil(totalCount / pagination.pageSize))
+          this.pagination.totalPages = Math.max(1, Math.ceil(totalCount / pagination.page_size))
         })
         .catch((error) => {
           if (error.response) {

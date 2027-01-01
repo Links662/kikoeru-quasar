@@ -148,8 +148,8 @@ export default {
       this.changingPassword = true
       try {
         await this.$axios.put('/api/credentials/password', {
-          currentPassword: this.passwordForm.currentPassword,
-          newPassword: this.passwordForm.newPassword
+          current_password: this.passwordForm.currentPassword,
+          new_password: this.passwordForm.newPassword
         })
         this.passwordForm = { ...EMPTY_PASSWORD_FORM }
         this.showSuccNotif('密码已修改，请重新登录')

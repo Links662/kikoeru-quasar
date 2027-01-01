@@ -1,12 +1,15 @@
 const CONDITION_CONFIG = {
   circle: {
-    queryKey: 'circleIds'
+    modelKey: 'circleIds',
+    queryKey: 'circle_ids'
   },
   tag: {
-    queryKey: 'tagIds'
+    modelKey: 'tagIds',
+    queryKey: 'tag_ids'
   },
   va: {
-    queryKey: 'vaIds'
+    modelKey: 'vaIds',
+    queryKey: 'va_ids'
   }
 }
 
@@ -24,9 +27,9 @@ const parseIds = (...values) => {
 }
 
 export const readWorkConditions = (query = {}) => ({
-  circleIds: parseIds(query.circleIds),
-  tagIds: parseIds(query.tagIds),
-  vaIds: parseIds(query.vaIds),
+  circleIds: parseIds(query.circle_ids),
+  tagIds: parseIds(query.tag_ids),
+  vaIds: parseIds(query.va_ids),
   keyword: typeof query.keyword === 'string' ? query.keyword.trim() : ''
 })
 
@@ -40,7 +43,7 @@ export const hasWorkConditions = conditions => (
 export const getWorkConditionParams = conditions => {
   const params = {}
   Object.values(CONDITION_CONFIG).forEach(config => {
-    const ids = conditions[config.queryKey]
+    const ids = conditions[config.modelKey]
     if (ids.length) params[config.queryKey] = ids.join(',')
   })
   if (conditions.keyword) params.keyword = conditions.keyword
@@ -49,16 +52,14 @@ export const getWorkConditionParams = conditions => {
 
 const writeWorkConditions = (query, conditions) => {
   const next = {}
-  if (query.focusSearch !== undefined) next.focusSearch = query.focusSearch
+  if (query.focus_search !== undefined) next.focus_search = query.focus_search
 
   Object.values(CONDITION_CONFIG).forEach(config => {
-    delete next[config.queryKey]
-    if (conditions[config.queryKey].length) {
-      next[config.queryKey] = conditions[config.queryKey].join(',')
+    if (conditions[config.modelKey].length) {
+      next[config.queryKey] = conditions[config.modelKey].join(',')
     }
   })
 
-  delete next.keyword
   if (conditions.keyword) next.keyword = conditions.keyword
   return next
 }
@@ -89,11 +90,11 @@ const getConditionAddition = (query, type, id) => {
 
   const conditions = readWorkConditions(query)
   const value = String(id)
-  if (conditions[config.queryKey].includes(value)) {
+  if (conditions[config.modelKey].includes(value)) {
     return { allowed: true, query, unchanged: true }
   }
 
-  if (conditions[config.queryKey].length >= MAX_CONDITIONS_PER_TYPE) {
+  if (conditions[config.modelKey].length >= MAX_CONDITIONS_PER_TYPE) {
     return {
       allowed: false,
       message: `每类条件最多选择 ${MAX_CONDITIONS_PER_TYPE} 个`,
@@ -108,7 +109,7 @@ const getConditionAddition = (query, type, id) => {
     }
   }
 
-  conditions[config.queryKey].push(value)
+  conditions[config.modelKey].push(value)
   const nextQuery = writeWorkConditions(query, conditions)
   if (getQueryLength(nextQuery) > MAX_WORK_QUERY_LENGTH) {
     return {
@@ -150,7 +151,7 @@ export const removeWorkCondition = (query, type, id) => {
   if (type === 'keyword') {
     conditions.keyword = ''
   } else if (CONDITION_CONFIG[type]) {
-    conditions[CONDITION_CONFIG[type].queryKey] = conditions[CONDITION_CONFIG[type].queryKey]
+    conditions[CONDITION_CONFIG[type].modelKey] = conditions[CONDITION_CONFIG[type].modelKey]
       .filter(value => value !== String(id))
   }
   return writeWorkConditions(query, conditions)

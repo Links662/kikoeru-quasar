@@ -131,7 +131,7 @@ npm run build
   - 关闭 Socket；
   - 跳转 `/login`。
 - 头像菜单里的「修改密码」通过 `ChangePasswordDialog` 打开，只修改当前账号密码（`PUT /api/credentials/password`）；成功后走 `endSession(vm)`。未启用用户验证时入口仍显示，对话框只显示说明、不显示密码表单。管理员在用户管理页只能把密码重置为随机字符串，不能再直接改密。
-- 内容/分页（`pageSize`、`listPageSize`、`recentCount`）和播放器跳跃秒数（`rewindSeekTime`、`forwardSeekTime`）是全局设置，只在 `/admin/advanced` 编辑（`/api/config/admin`）；播放器秒数由 `/api/config/shared` 提供给主布局。作品、分类列表的分页值以后端响应里的 `pagination.pageSize` 为准，`Works` 不再监听个人设置。
+- 内容/分页（`page_size`、`list_page_size`、`recent_count`）和播放器跳跃秒数（`rewind_seek_time`、`forward_seek_time`）是 `/api/config/admin` 的全局设置。主布局从 `/api/config/shared` 的 `shared_config` 读取并映射到播放器内部状态；作品、分类列表的分页值以 `pagination.page_size` 为准，不读取个人设置。
 - `endSession()` 返回调用前是否仍处于登录状态，用于避免 Socket 断开与 HTTP 401 同时到达时重复提示。
 - 管理后台 Socket 在 `DashboardLayout.created()` 中把 token 写入 handshake query 后连接。`connect_error` 或服务端主动断开 `io server disconnect` 时按现有逻辑退回登录。
 - 路由里的 `meta.auth` 目前没有全局认证守卫强制生效；不要假设未登录用户一定无法进入页面，实际边界是 API 401 和 Socket 鉴权错误。
@@ -168,6 +168,21 @@ npm run build
 - LocalStorage：`jwt-token`、`nsfwMode`、`sortOption`、`workFilters`、`sortByFavourites`、`listMode`、`detailMode`、`showLabel`。
 - SessionStorage：`sleepTime`、`sleepMode`。
 - 修改键名时必须考虑旧用户本地状态；读取失败或非法 JSON 应回退默认值。
+
+## 命名规则（与后端共用）
+
+| 边界 | 规则 | 示例 |
+| --- | --- | --- |
+| 第一方 REST 请求、响应、查询参数、Socket 数据 | `snake_case`，包括嵌套字段和作为字段名使用的排序选项 | `updated_at`、`dl_count`、`review_text`、`page_size`、`track_id` |
+| 第一方 URL 路径段 | `kebab-case` | `/api/history/by-track` |
+| JavaScript 内部变量、函数、领域对象属性 | `camelCase`；类和 Vue 组件名用 `PascalCase` | `updatedAt`、`getWorkMetadata`、`AudioEngine` |
+| 常量、Socket 事件、IPC 消息类型、Vuex mutation 名 | `UPPER_SNAKE_CASE` | `HISTORY_UPDATED`、`SET_QUEUE` |
+| 新增数据库表、列、视图 | `snake_case` | `t_review.updated_at` |
+
+- 前后端共享的字段只定义一种拼写；例如进度排序和响应都叫 `updated_at`，按原始时间排序、显示时格式化。不要增加旧字段别名或同时接受两种拼写。
+- 携带 API 数据的对象保留 `snake_case`；仅在进入内部模型（例如播放器 Vuex 状态）时显式映射，不递归改整份对象。ID 字典键、用户文本、Vue/Quasar 和外部接口规定的字段不是要重命名的字段。
+- 已有浏览器存储键、数据库对象、持久化配置键及第三方协议不因代码命名整理自动迁移。失效排序偏好按当前默认值处理，不把旧 API 字段翻译成新字段。
+- 修改跨端契约时，同步修改生产方、消费方和测试；已有实现改名不通过同时输出旧名兜底。
 
 ## 编码约定
 

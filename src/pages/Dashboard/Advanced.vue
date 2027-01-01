@@ -59,7 +59,7 @@
 
             <q-item-section side>
               <div class="app-control-group">
-                <q-btn-toggle v-model="config.tagLanguage" aria-label="标签显示语言" :options="tagLanguageOptions" dense
+                <q-btn-toggle v-model="config.tag_language" aria-label="标签显示语言" :options="tagLanguageOptions" dense
                   unelevated spread toggle-color="primary" />
               </div>
             </q-item-section>
@@ -81,7 +81,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.expiresIn"
+                v-model.number="config.expires_in"
                 aria-label="token 过期时间"
                 input-class="text-right"
                 class="admin-field"
@@ -124,7 +124,7 @@
 
             <q-item-section side>
               <q-checkbox
-                v-model="config.enableGzip"
+                v-model="config.enable_gzip"
                 dense
                 color="app-accent"
                 aria-label="启用 Gzip"
@@ -140,7 +140,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.listenPort"
+                v-model.number="config.listen_port"
                 aria-label="服务器监听端口号"
                 input-class="text-right"
                 class="admin-field"
@@ -157,7 +157,7 @@
 
             <q-item-section side>
               <q-checkbox
-                v-model="config.blockRemoteConnection"
+                v-model="config.block_remote_connection"
                 dense
                 color="app-accent"
                 aria-label="屏蔽远程连接"
@@ -191,21 +191,21 @@ export default {
           title: '内容与分页',
           fields: [
             {
-              key: 'pageSize',
+              key: 'page_size',
               label: '作品列表每页数量',
               caption: '默认 12，可填 1–100',
               min: 1,
               max: 100
             },
             {
-              key: 'listPageSize',
+              key: 'list_page_size',
               label: '分类列表每页数量',
               caption: '默认 50，可填 1–200',
               min: 1,
               max: 200
             },
             {
-              key: 'recentCount',
+              key: 'recent_count',
               label: '最近播放显示数量',
               caption: '默认 20，可填 1–100',
               min: 1,
@@ -218,14 +218,14 @@ export default {
           title: '播放器设置',
           fields: [
             {
-              key: 'rewindSeekTime',
+              key: 'rewind_seek_time',
               label: '后退按钮跳跃秒数',
               caption: '默认 5，可填 1–60',
               min: 1,
               max: 60
             },
             {
-              key: 'forwardSeekTime',
+              key: 'forward_seek_time',
               label: '前进按钮跳跃秒数',
               caption: '默认 30，可填 1–300',
               min: 1,

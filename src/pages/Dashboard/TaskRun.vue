@@ -179,10 +179,10 @@ export default {
         if (requestId !== this.automationRequestId) return
 
         this.upcomingAutomations = (response.data.automations || [])
-          .filter(automation => automation.enabled && automation.nextRunAt)
+          .filter(automation => automation.enabled && automation.next_run_at)
           .sort((left, right) => (
-            new Date(left.nextRunAt).getTime() -
-            new Date(right.nextRunAt).getTime()
+            new Date(left.next_run_at).getTime() -
+            new Date(right.next_run_at).getTime()
           ))
           .slice(0, 3)
       } catch (error) {

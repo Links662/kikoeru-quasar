@@ -82,7 +82,7 @@ export default {
   },
 
   sockets: {
-    success(payload) {
+    SESSION_READY(payload) {
       this.showSuccNotif(payload.message)
       if (payload.auth) {
         this.$store.commit('User/INIT', payload.user)

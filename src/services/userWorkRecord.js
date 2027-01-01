@@ -12,7 +12,8 @@ export const PROGRESS_OPTIONS = Object.freeze([
 // 所有实例共用这一份记录，避免各自维护本地副本。
 const userWorkRecords = reactive({})
 
-const USER_WORK_RECORD_FIELDS = ['rating', 'progress', 'reviewText', 'updatedAt']
+const USER_WORK_RECORD_FIELDS = { rating: 'rating', progress: 'progress', review_text: 'reviewText', updated_at: 'updatedAt' }
+const LOCAL_RECORD_FIELDS = new Set(Object.values(USER_WORK_RECORD_FIELDS))
 const recordKey = (workId) => String(workId)
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
 const createUserWorkRecord = () => ({
@@ -29,9 +30,9 @@ export const hydrateUserWorkRecord = (workId, metadata = {}) => {
   // 只合并实际存在的字段，避免详情面板的占位 metadata 清空已有记录。
   if (!metadata || typeof metadata !== 'object') return record
 
-  USER_WORK_RECORD_FIELDS.forEach((field) => {
-    const value = metadata[field]
-    if (!hasOwn(metadata, field) || value === undefined) return
+  Object.entries(USER_WORK_RECORD_FIELDS).forEach(([key, field]) => {
+    const value = metadata[key]
+    if (!hasOwn(metadata, key) || value === undefined) return
 
     if (field === 'rating') {
       const rating = Number(value)
@@ -56,14 +57,14 @@ export const peekUserWorkRecord = (workId) => {
 const userWorkRecordMutationPatch = (workId, field, data) => {
   const patch = { [field]: data?.[field] }
   const current = peekUserWorkRecord(workId)
-  if (typeof data?.updatedAt === 'string' && data.updatedAt > (current?.updatedAt || '')) {
-    patch.updatedAt = data.updatedAt
+  if (typeof data?.updated_at === 'string' && data.updated_at > (current?.updatedAt || '')) {
+    patch.updated_at = data.updated_at
   }
   return patch
 }
 
 export const applyUserWorkNote = (workId, note) =>
-  hydrateUserWorkRecord(workId, userWorkRecordMutationPatch(workId, 'reviewText', note))
+  hydrateUserWorkRecord(workId, userWorkRecordMutationPatch(workId, 'review_text', note))
 
 // 评分、进度接口仍返回整条记录。迟到的响应不能覆盖其他操作修改的字段。
 const scopeMutationResponse = (workId, field) => (response) => {
@@ -77,7 +78,7 @@ const scopeMutationResponse = (workId, field) => (response) => {
 export const updateUserWorkRecord = (workId, patch) => {
   const record = getUserWorkRecord(workId)
   Object.keys(patch).forEach((field) => {
-    if (hasOwn(record, field)) {
+    if (LOCAL_RECORD_FIELDS.has(field)) {
       record[field] = patch[field]
     }
   })
@@ -103,7 +104,7 @@ export const createUserWorkRecordService = (axios) => ({
       work_id: workId,
       rating
     }, {
-      params: { starOnly: true }
+      params: { star_only: true }
     }).then(scopeMutationResponse(workId, 'rating'))
   },
 
@@ -113,14 +114,14 @@ export const createUserWorkRecordService = (axios) => ({
       progress
     }, {
       params: {
-        starOnly: false,
-        progressOnly: true
+        star_only: false,
+        progress_only: true
       }
     }).then(scopeMutationResponse(workId, 'progress'))
   },
 
   saveNote (workId, reviewText) {
-    return axios.put('/api/review/note', { work_id: workId, reviewText })
+    return axios.put('/api/review/note', { work_id: workId, review_text: reviewText })
   },
 
   remove (workId) {

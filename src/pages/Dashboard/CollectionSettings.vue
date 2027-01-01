@@ -15,7 +15,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.metadataScanBatchSize"
+                v-model.number="config.metadata_scan_batch_size"
                 aria-label="每次扫描作品数量"
                 input-class="text-right"
                 class="admin-field"
@@ -32,7 +32,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.metadataScanStaleDays"
+                v-model.number="config.metadata_scan_stale_days"
                 aria-label="扫描多少天前的作品"
                 input-class="text-right"
                 class="admin-field"
@@ -49,7 +49,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.dlsiteTimeout"
+                v-model.number="config.dlsite_timeout"
                 aria-label="DLsite 超时时间"
                 input-class="text-right"
                 class="admin-field"
@@ -66,7 +66,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.hvdbTimeout"
+                v-model.number="config.hvdb_timeout"
                 aria-label="HVDB 超时时间"
                 input-class="text-right"
                 class="admin-field"
@@ -83,7 +83,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.retryDelay"
+                v-model.number="config.retry_delay"
                 aria-label="重新请求间隔时间"
                 input-class="text-right"
                 class="admin-field"
@@ -117,7 +117,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.maxParallelism"
+                v-model.number="config.max_parallelism"
                 aria-label="抓取并行任务数量"
                 input-class="text-right"
                 class="admin-field"
@@ -134,7 +134,7 @@
 
             <q-item-section side>
               <q-input
-                v-model="config.httpProxyHost"
+                v-model="config.http_proxy_host"
                 aria-label="HTTP 代理服务主机 IP"
                 input-class="text-right"
                 class="admin-field"
@@ -151,7 +151,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.httpProxyPort"
+                v-model.number="config.http_proxy_port"
                 aria-label="HTTP 代理服务端口号"
                 input-class="text-right"
                 class="admin-field"
@@ -178,7 +178,7 @@
 
             <q-item-section side>
               <q-checkbox
-                v-model="config.skipCleanup"
+                v-model="config.skip_cleanup"
                 dense
                 color="app-accent"
                 aria-label="扫描时跳过清理失效作品"
@@ -196,7 +196,7 @@
 
             <q-item-section side>
               <q-input
-                v-model.number="config.coverUpgradeIntervalDays"
+                v-model.number="config.cover_upgrade_interval_days"
                 aria-label="封面升级间隔"
                 input-class="text-right"
                 class="admin-field"
@@ -215,7 +215,7 @@
 
             <q-item-section side>
               <q-select
-                v-model="config.coverUpgradeTypes"
+                v-model="config.cover_upgrade_types"
                 aria-label="参与升级的缩略图"
                 :options="coverUpgradeOptions"
                 multiple

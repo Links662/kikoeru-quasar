@@ -102,7 +102,7 @@
       <template v-slot:body-cell-recent="props">
         <q-td :props="props">
           <div class="row q-gutter-xs">
-            <router-link v-for="id in props.row.recentWorks" :key="id" :to="`/work/${id}`" @click.stop>
+            <router-link v-for="id in props.row.recent_works" :key="id" :to="`/work/${id}`" @click.stop>
               <q-badge rounded outline color="app-accent">{{ rjLabel(id) }}</q-badge>
             </router-link>
           </div>
@@ -274,7 +274,7 @@ export default {
       const params = {
         page: this.pagination.page,
         keyword: this.keyword,
-        sortBy: this.pagination.sortBy || 'favourite',
+        sort_by: this.pagination.sortBy || 'favourite',
         sort: this.pagination.descending ? 'desc' : 'asc'
       }
       this.$axios.get(this.url, { params })
@@ -284,9 +284,9 @@ export default {
           this.requestPending = false
           const { items, pagination } = response.data
           this.items = Array.isArray(items) ? items : []
-          this.pagination.page = pagination.currentPage
-          this.pageSize = pagination.pageSize
-          this.pagination.rowsNumber = pagination.totalCount
+          this.pagination.page = pagination.current_page
+          this.pageSize = pagination.page_size
+          this.pagination.rowsNumber = pagination.total_count
           this.loading = false
         })
         .catch((error) => {

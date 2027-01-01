@@ -123,7 +123,7 @@
       <WorkPanel
         v-if="workId !== null"
         :key="workId"
-        :workid="workId"
+        :work-id="workId"
         @close="closePanel"
       />
     </q-drawer>
@@ -144,7 +144,7 @@
           v-if="isMobilePanel && workId !== null"
           class="work-panel-mobile fixed-top app-surface"
         >
-          <WorkPanel :key="workId" :workid="workId" @close="closePanel" />
+          <WorkPanel :key="workId" :work-id="workId" @close="closePanel" />
         </div>
       </transition>
     </q-page-container>
@@ -198,8 +198,8 @@ export default {
 
   watch: {
     sharedConfig (config) {
-      this.SET_REWIND_SEEK_TIME(config.rewindSeekTime);
-      this.SET_FORWARD_SEEK_TIME(config.forwardSeekTime);
+      this.SET_REWIND_SEEK_TIME(config.rewind_seek_time);
+      this.SET_FORWARD_SEEK_TIME(config.forward_seek_time);
     },
 
     // 移动端播放器展开后会盖住详情面板，此时自动收起面板
@@ -447,8 +447,8 @@ export default {
 
       event.preventDefault()
       const query = this.$route.name === 'works'
-        ? { ...this.$route.query, focusSearch: '1' }
-        : { focusSearch: '1' }
+        ? { ...this.$route.query, focus_search: '1' }
+        : { focus_search: '1' }
       ignoreNavigationFailure(this.$router.push({ path: '/works', query }))
     },
 
@@ -477,7 +477,7 @@ export default {
     readSharedConfig(){
       this.$axios.get('/api/config/shared')
         .then((response) => {
-           this.sharedConfig = response.data.sharedConfig;
+           this.sharedConfig = response.data.shared_config;
         })
         .catch((error) => {
           if (error.response) {

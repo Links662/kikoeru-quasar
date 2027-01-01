@@ -1,7 +1,7 @@
 <template>
   <q-card bordered flat class="app-cover-card work-card overflow-hidden">
     <router-link :to="`/work/${metadata.id}`">
-      <CoverSFW :workid="metadata.id" :nsfw="metadata.nsfw" :release="metadata.release" />
+      <CoverSFW :work-id="metadata.id" :nsfw="metadata.nsfw" :release="metadata.release" />
     </router-link>
 
 

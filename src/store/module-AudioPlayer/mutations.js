@@ -68,7 +68,12 @@ const mutations = {
       artist: work.circle && work.circle.name ? work.circle.name : '',
       nsfw: work.nsfw === true
     };
-    state.queue = tracks;
+    state.queue = tracks.map(track => ({
+      hash: track.hash,
+      title: track.title,
+      mediaStreamUrl: track.media_stream_url,
+      mediaDownloadUrl: track.media_download_url
+    }));
     state.queueIndex = index;
   },
 

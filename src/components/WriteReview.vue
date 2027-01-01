@@ -40,7 +40,7 @@ export default {
   mixins: [NotifyMixin],
 
   props: {
-    workid: {
+    workId: {
       type: Number,
       required: true
     },
@@ -74,7 +74,7 @@ export default {
       this.saving = true
 
       try {
-        const response = await this.recordService.saveNote(this.workid, this.reviewText)
+        const response = await this.recordService.saveNote(this.workId, this.reviewText)
         this.showSuccNotif('短评已保存')
         this.$emit('saved', response.data.record)
       } catch (error) {

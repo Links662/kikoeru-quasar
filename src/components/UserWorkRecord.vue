@@ -102,7 +102,7 @@
 
       <WriteReview
         v-if="showReviewDialog"
-        :workid="workId"
+        :work-id="workId"
         :initial-review="record.reviewText"
         @saved="onNoteSaved"
         @closed="showReviewDialog = false"

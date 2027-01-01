@@ -482,7 +482,7 @@ export default class AudioEngine {
       const pending = this.historyWrites.get(source.history.work_id)
       if (pending) await pending
       if (!isPending()) return
-      const { data } = await axios.get('/api/history/getByWorkIdIndex', {
+      const { data } = await axios.get('/api/history/by-track', {
         params: source.history, signal: controller.signal, timeout: RESUME_WAIT_MS
       })
       if (!isPending() || !data || this.media.ended) return

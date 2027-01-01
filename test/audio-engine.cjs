@@ -120,7 +120,7 @@ async function fixture () {
       const title = `file${i}`
       const key = legacy ? i : `t-${Buffer.from(title).toString('base64url')}`
       const hash = `${id}/${key}`
-      return { hash, title, mediaStreamUrl: `/stream/${hash}` }
+      return { hash, title, media_stream_url: `/stream/${hash}` }
     })
     engine.commit('SET_QUEUE', { work: { id, nsfw: true }, tracks, index: 0 })
     engine.commit('PLAY')

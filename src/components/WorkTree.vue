@@ -241,9 +241,8 @@ export default {
 
     download (file) {
       const token = this.$q.localStorage.getItem('jwt-token') || '';
-      // Fallback to old API for an old backend
       const url = buildMediaUrl(
-        file.mediaDownloadUrl || `/api/media/download/${file.hash}`,
+        file.media_download_url,
         token
       );
       const link = document.createElement('a');
@@ -254,9 +253,8 @@ export default {
 
     openFile (file) {
       const token = this.$q.localStorage.getItem('jwt-token') || '';
-      // Fallback to old API for an old backend
       const url = buildMediaUrl(
-        file.mediaStreamUrl || `/api/media/stream/${file.hash}`,
+        file.media_stream_url,
         token
       );
       const link = document.createElement('a');
@@ -269,7 +267,7 @@ export default {
       const token = this.$q.localStorage.getItem('jwt-token') || ''
       this.imageDialogTitle = file.title
       this.imageDialogUrl = buildMediaUrl(
-        file.mediaStreamUrl || `/api/media/stream/${file.hash}`,
+        file.media_stream_url,
         token
       )
       this.imageDialogLoading = true
@@ -301,7 +299,7 @@ export default {
       const request = ++this.lyricDialogRequest
       const token = this.$q.localStorage.getItem('jwt-token') || ''
       const url = buildMediaUrl(
-        file.mediaStreamUrl || `/api/media/stream/${file.hash}`,
+        file.media_stream_url,
         token
       )
 

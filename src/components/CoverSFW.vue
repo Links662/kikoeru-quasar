@@ -41,7 +41,7 @@ export default {
   mixins: [NotifyMixin],
 
   props: {
-    workid: {
+    workId: {
       type: Number,
       required: true
     },
@@ -66,12 +66,12 @@ export default {
   computed: {
     coverUrl () {
       const token = this.$q.localStorage.getItem('jwt-token') || ''
-      return buildCoverUrl(this.workid, token)
+      return buildCoverUrl(this.workId, token)
     },
 
     // 角标上显示的和复制出去的是同一份文本，别在两处各拼一次
     rjText () {
-      return this.workid ? formatRJLabel(this.workid) : ''
+      return this.workId ? formatRJLabel(this.workId) : ''
     },
 
     // 角标只有详情面板里能点：列表页的角标本来就活在 router-link 里，

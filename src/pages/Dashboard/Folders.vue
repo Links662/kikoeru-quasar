@@ -4,7 +4,7 @@
       <div class="col">
         <div class="text-h5 text-weight-regular">存储管理</div>
         <div class="text-caption app-text-secondary">
-          共 {{ config.rootFolders.length }} 个存储目录
+          共 {{ config.root_folders.length }} 个存储目录
         </div>
       </div>
     </div>
@@ -25,7 +25,7 @@
 
     <q-table
       class="list-table admin-data-table"
-      :rows="config.rootFolders"
+      :rows="config.root_folders"
       :columns="columns"
       row-key="name"
       :loading="tableLoading"
@@ -76,7 +76,7 @@
 
       <template v-slot:body-cell-maxRecursionDepth="props">
         <q-td :props="props">
-          {{ props.row.maxRecursionDepth }}
+          {{ props.row.max_recursion_depth }}
         </q-td>
       </template>
 
@@ -131,16 +131,16 @@
             <q-item-section>
               <div class="row no-wrap items-center">
                 <q-input
-                  v-model.trim="config.coverFolderDir"
+                  v-model.trim="config.cover_folder_dir"
                   outlined
                   dense
                   required
                   aria-label="封面目录路径"
-                  :disable="config.coverUseDefaultPath"
+                  :disable="config.cover_use_default_path"
                   class="col storage-folder-input"
                 />
                 <q-checkbox
-                  v-model="config.coverUseDefaultPath"
+                  v-model="config.cover_use_default_path"
                   dense
                   label="默认"
                   color="app-accent"
@@ -168,16 +168,16 @@
             <q-item-section>
               <div class="row no-wrap items-center">
                 <q-input
-                  v-model.trim="config.databaseFolderDir"
+                  v-model.trim="config.database_folder_dir"
                   outlined
                   dense
                   required
                   aria-label="数据库目录路径"
-                  :disable="config.dbUseDefaultPath"
+                  :disable="config.db_use_default_path"
                   class="col storage-folder-input"
                 />
                 <q-checkbox
-                  v-model="config.dbUseDefaultPath"
+                  v-model="config.db_use_default_path"
                   dense
                   label="默认"
                   color="app-accent"
@@ -205,16 +205,16 @@
             <q-item-section>
               <div class="row no-wrap items-center">
                 <q-input
-                  v-model.trim="config.logFolderDir"
+                  v-model.trim="config.log_folder_dir"
                   outlined
                   dense
                   required
                   aria-label="日志目录路径"
-                  :disable="config.logUseDefaultPath"
+                  :disable="config.log_use_default_path"
                   class="col storage-folder-input"
                 />
                 <q-checkbox
-                  v-model="config.logUseDefaultPath"
+                  v-model="config.log_use_default_path"
                   dense
                   label="默认"
                   color="app-accent"
@@ -329,7 +329,7 @@ export default {
   data () {
     return {
       config: {
-        rootFolders: []
+        root_folders: []
       },
       tableLoading: false,
       columns: [
@@ -360,7 +360,7 @@ export default {
           name: 'maxRecursionDepth',
           label: '扫描深度',
           align: 'center',
-          field: 'maxRecursionDepth',
+          field: 'max_recursion_depth',
           sortable: true,
           headerStyle: 'width: 13%'
         },
@@ -421,26 +421,11 @@ export default {
       try {
         const response = await this.$axios.get('/api/config/admin')
         const incomingConfig = response.data.config || {}
-        const legacyMaxRecursionDepth = Number(incomingConfig.scannerMaxRecursionDepth)
-        const fallbackDepth = Number.isInteger(legacyMaxRecursionDepth) && legacyMaxRecursionDepth >= 1
-          ? legacyMaxRecursionDepth
-          : 2
-        const logUseDefaultPath = incomingConfig.logUseDefaultPath !== false
         this.config = {
           ...incomingConfig,
-          logUseDefaultPath,
-          logFolderDir: incomingConfig.logFolderDir || '',
-          rootFolders: Array.isArray(incomingConfig.rootFolders)
-            ? incomingConfig.rootFolders.map(folder => {
-                const maxRecursionDepth = Number(folder.maxRecursionDepth)
-                return {
-                  ...folder,
-                  maxRecursionDepth: Number.isInteger(maxRecursionDepth) && maxRecursionDepth >= 1
-                    ? maxRecursionDepth
-                    : fallbackDepth
-                }
-              })
-            : []
+          log_use_default_path: incomingConfig.log_use_default_path !== false,
+          log_folder_dir: incomingConfig.log_folder_dir || '',
+          root_folders: incomingConfig.root_folders || []
         }
       } catch (error) {
         this.showRequestError(error, '加载存储设置失败')
@@ -482,7 +467,7 @@ export default {
     validateFolderName (value) {
       const name = (value || '').trim()
       if (!name) return '请输入目录名称'
-      return !this.config.rootFolders.some(folder => (
+      return !this.config.root_folders.some(folder => (
         folder.name === name && folder.name !== this.editingFolderOriginalName
       )) ||
         '该名称已存在，目录名称不能重复'
@@ -491,7 +476,7 @@ export default {
     validateFolderPath (value) {
       const path = (value || '').trim()
       if (!path) return '请输入目录路径'
-      return !this.config.rootFolders.some(folder => (
+      return !this.config.root_folders.some(folder => (
         folder.path === path && folder.name !== this.editingFolderOriginalName
       )) ||
         '该路径已存在，目录路径不能重复'
@@ -507,7 +492,7 @@ export default {
       this.editingFolderOriginalName = ''
       this.rootFolder = {
         name: '',
-        path: this.config.voiceWorkDefaultPath || '',
+        path: this.config.voice_work_default_path || '',
         maxRecursionDepth: 2
       }
       this.folderDialog = true
@@ -519,7 +504,8 @@ export default {
     openEditFolderDialog (folder) {
       this.folderDialogMode = 'edit'
       this.editingFolderOriginalName = folder.name
-      this.rootFolder = { ...folder }
+      const { max_recursion_depth: maxRecursionDepth, ...fields } = folder
+      this.rootFolder = { ...fields, maxRecursionDepth }
       this.folderDialog = true
       this.$nextTick(() => {
         if (this.$refs.folderForm) this.$refs.folderForm.resetValidation()
@@ -541,24 +527,25 @@ export default {
     async onSubmitRootFolder () {
       if (this.savingFolder) return
 
+      const maxRecursionDepth = Number(this.rootFolder.maxRecursionDepth)
       const folder = {
         id: this.rootFolder.id,
         name: this.rootFolder.name.trim(),
         path: this.rootFolder.path.trim(),
-        maxRecursionDepth: Number(this.rootFolder.maxRecursionDepth)
+        max_recursion_depth: maxRecursionDepth
       }
       if (!this.validateFolderName(folder.name) || !this.validateFolderPath(folder.path)) return
-      if (this.validateRecursionDepth(folder.maxRecursionDepth) !== true) return
+      if (this.validateRecursionDepth(maxRecursionDepth) !== true) return
 
       const nextConfig = {
         ...this.config,
-        rootFolders: this.isEditingFolder
-          ? this.config.rootFolders.map(item => (
+        root_folders: this.isEditingFolder
+          ? this.config.root_folders.map(item => (
               item.name === this.editingFolderOriginalName
                 ? folder
                 : item
             ))
-          : [...this.config.rootFolders, folder]
+          : [...this.config.root_folders, folder]
       }
       const isEditing = this.isEditingFolder
 
@@ -583,7 +570,7 @@ export default {
 
       const nextConfig = {
         ...this.config,
-        rootFolders: this.config.rootFolders.filter(item => item.name !== folder.name)
+        root_folders: this.config.root_folders.filter(item => item.name !== folder.name)
       }
 
       this.deletingFolder = folder.name

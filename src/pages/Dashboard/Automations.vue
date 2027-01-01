@@ -58,31 +58,31 @@
           </q-td>
         </template>
 
-        <template v-slot:body-cell-cronExpression="props">
+        <template v-slot:body-cell-cron_expression="props">
           <q-td :props="props">
-            <span class="text-mono">{{ props.row.cronExpression }}</span>
+            <span class="text-mono">{{ props.row.cron_expression }}</span>
           </q-td>
         </template>
 
-        <template v-slot:body-cell-nextRunAt="props">
+        <template v-slot:body-cell-next_run_at="props">
           <q-td :props="props">
-            <span v-if="props.row.enabled">{{ props.row.nextRunLabel || '—' }}</span>
+            <span v-if="props.row.enabled">{{ props.row.next_run_label || '—' }}</span>
             <span v-else class="app-text-secondary">—</span>
-            <div v-if="props.row.scheduleError" class="text-caption text-app-danger">
-              {{ props.row.scheduleError }}
+            <div v-if="props.row.schedule_error" class="text-caption text-app-danger">
+              {{ props.row.schedule_error }}
             </div>
           </q-td>
         </template>
 
-        <template v-slot:body-cell-lastTriggeredAt="props">
+        <template v-slot:body-cell-last_triggered_at="props">
           <q-td :props="props">
-            <span>{{ props.row.lastTriggeredLabel || '—' }}</span>
+            <span>{{ props.row.last_triggered_label || '—' }}</span>
             <div
-              v-if="props.row.lastTriggerStatus"
+              v-if="props.row.last_trigger_status"
               class="text-caption"
-              :class="triggerStatusClass(props.row.lastTriggerStatus)"
+              :class="triggerStatusClass(props.row.last_trigger_status)"
             >
-              {{ triggerStatusLabel(props.row.lastTriggerStatus) }}
+              {{ triggerStatusLabel(props.row.last_trigger_status) }}
             </div>
           </q-td>
         </template>
@@ -221,7 +221,7 @@
           <div class="text-h6">删除定时任务</div>
           <div class="text-body2 app-text-secondary q-mt-sm">
             确定删除“{{ deletingAutomation ? actionLabel(deletingAutomation.type) : '' }}
-            / {{ deletingAutomation ? deletingAutomation.cronExpression : '' }}”？
+            / {{ deletingAutomation ? deletingAutomation.cron_expression : '' }}”？
             已启动的任务不会因此终止。
           </div>
         </q-card-section>
@@ -300,28 +300,28 @@ export default {
           headerStyle: 'width: 16%'
         },
         {
-          name: 'cronExpression',
+          name: 'cron_expression',
           required: true,
           label: 'Cron',
           align: 'left',
-          field: 'cronExpression',
+          field: 'cron_expression',
           sortable: true,
           headerStyle: 'width: 18%'
         },
         {
-          name: 'nextRunAt',
+          name: 'next_run_at',
           required: true,
           label: '下次执行',
           align: 'left',
-          field: 'nextRunAt',
+          field: 'next_run_at',
           sortable: true,
           headerStyle: 'width: 18%'
         },
         {
-          name: 'lastTriggeredAt',
+          name: 'last_triggered_at',
           label: '上次触发',
           align: 'left',
-          field: 'lastTriggeredAt',
+          field: 'last_triggered_at',
           sortable: true,
           headerStyle: 'width: 17%'
         },
@@ -369,9 +369,9 @@ export default {
     },
 
     automationVisibleColumns () {
-      if (this.isNarrowScreen) return ['type', 'nextRunAt', 'actions']
+      if (this.isNarrowScreen) return ['type', 'next_run_at', 'actions']
       if (this.$q.screen.lt.md) {
-        return ['type', 'cronExpression', 'nextRunAt', 'enabled', 'actions']
+        return ['type', 'cron_expression', 'next_run_at', 'enabled', 'actions']
       }
       return void 0
     }
@@ -444,7 +444,7 @@ export default {
       this.editingAutomation = automation
       this.automationForm = {
         type: automation.type,
-        cronExpression: automation.cronExpression,
+        cronExpression: automation.cron_expression,
         enabled: automation.enabled
       }
       this.cronError = ''
@@ -476,14 +476,14 @@ export default {
         if (this.editingAutomation) {
           await this.$axios.put(`/api/scanner/automations/${this.editingAutomation.id}`, {
             type: this.automationForm.type,
-            cronExpression: this.automationForm.cronExpression,
+            cron_expression: this.automationForm.cronExpression,
             enabled: this.automationForm.enabled
           })
           this.showSuccNotif('定时任务已更新')
         } else {
           await this.$axios.post('/api/scanner/automations', {
             type: this.automationForm.type,
-            cronExpression: this.automationForm.cronExpression,
+            cron_expression: this.automationForm.cronExpression,
             enabled: this.automationForm.enabled
           })
           this.showSuccNotif('定时任务已创建')

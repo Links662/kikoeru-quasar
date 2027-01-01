@@ -131,7 +131,7 @@
               class="upcoming-time text-caption text-no-wrap"
             >
               <q-icon name="schedule" size="14px" class="q-mr-xs" />
-              {{ scheduleLabel(automation.nextRunAt) }}
+              {{ scheduleLabel(automation.next_run_at) }}
             </div>
           </q-item-section>
         </q-item>

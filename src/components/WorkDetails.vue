@@ -1,6 +1,6 @@
 <template>
   <div>
-    <CoverSFW :workid="metadata.id" :nsfw="metadata.nsfw" :release="metadata.release" class="work-cover non-selectable" copyable />
+    <CoverSFW :work-id="metadata.id" :nsfw="metadata.nsfw" :release="metadata.release" class="work-cover non-selectable" copyable />
 
     <div class="q-px-sm q-pt-xs q-pb-sm">
       <div class="q-px-xs">

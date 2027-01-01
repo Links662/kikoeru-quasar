@@ -20,7 +20,7 @@
     "kikoeru"
   ],
   "scripts": {
-    "test": "eslint . && npm run test:player && node --test test/user-work-record.cjs",
+    "test": "eslint . && npm run test:player && node --test test/user-work-record.cjs test/review-sort.cjs test/collection-task-model.cjs",
     "test:player": "node --experimental-vm-modules --test test/audio-engine.cjs test/recent-playback.cjs",
     "dev": "quasar dev",
     "build": "npm run build:spa && npm run build:pwa",

@@ -44,11 +44,11 @@
       </div>
 
       <UserWorkRecord
-        :work-id="workid"
+        :work-id="workId"
         :metadata="metadata"
         variant="row"
         class="full-width q-mt-none"
-        @progress-changed="$emit('deleteItem', workid)"
+        @progress-changed="$emit('deleteItem', workId)"
       />
     </q-item-section>
   </q-item>
@@ -69,7 +69,7 @@ export default {
   },
 
   props: {
-    workid: {
+    workId: {
       type: Number,
       required: true
     },
@@ -82,7 +82,7 @@ export default {
   computed: {
     coverUrl () {
       const token = this.$q.localStorage.getItem('jwt-token') || ''
-      return buildCoverUrl(this.workid, token, '240x240')
+      return buildCoverUrl(this.workId, token, '240x240')
     }
   }
 }

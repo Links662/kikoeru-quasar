@@ -456,7 +456,7 @@ export default {
       }
     },
 
-    '$route.query.focusSearch' (value) {
+    '$route.query.focus_search' (value) {
       this.focusSearchIfRequested(value)
     },
 
@@ -541,7 +541,7 @@ export default {
     // 快捷键（/ 或 Ctrl/Cmd+K）跳过来时聚焦搜索框。
     // 首次挂载 / keep-alive 复活都要处理，所以挂载、激活和路由变化三处都调用它。
     focusSearchIfRequested (value) {
-      if ((value === undefined ? this.$route.query.focusSearch : value) !== '1') return
+      if ((value === undefined ? this.$route.query.focus_search : value) !== '1') return
       this.searchRevealed = true
       this.$nextTick(this.focusSearchInput)
     },
@@ -552,10 +552,10 @@ export default {
       if (input && typeof input.focus === 'function') {
         input.focus()
       }
-      if (this.$route.query.focusSearch === undefined) return
+      if (this.$route.query.focus_search === undefined) return
 
       const query = { ...this.$route.query }
-      delete query.focusSearch
+      delete query.focus_search
       ignoreNavigationFailure(this.$router.replace({ path: this.$route.path, query }))
     },
 
@@ -655,10 +655,9 @@ export default {
     requestWorksQueue() {
       const currentRequestId = ++this.requestId
       const params = {
-        order: this.sortOption.order,
+        sort_by: this.sortOption.order,
         sort: this.sortOption.sort,
         page: this.pagination.currentPage,
-        pageSize: this.pagination.pageSize, // 后端分页，每页多少条
         seed: this.seed,
         ...this.getWorkFilterParams()
       };
@@ -668,12 +667,12 @@ export default {
           if (currentRequestId !== this.requestId) return
 
           const pagination = response.data.pagination
-          const totalCount = Number(pagination.totalCount) || 0
+          const totalCount = Number(pagination.total_count) || 0
           this.works = response.data.works; // 直接覆盖，不再追加
           this.pagination.totalCount = totalCount;
-          this.pagination.pageSize = pagination.pageSize;
-          this.pagination.totalPages = Math.max(1, Math.ceil(totalCount / pagination.pageSize));
-          this.pagination.currentPage = pagination.currentPage;
+          this.pagination.pageSize = pagination.page_size;
+          this.pagination.totalPages = Math.max(1, Math.ceil(totalCount / pagination.page_size));
+          this.pagination.currentPage = pagination.current_page;
         })
         .catch((error) => {
           if (currentRequestId !== this.requestId) return
@@ -702,7 +701,7 @@ export default {
     },
     requestRandomWork () {
       const params = {
-        order: 'betterRandom',
+        sort_by: 'better_random',
         ...this.getWorkFilterParams()
       }
       this.$axios.get('/api/works', { params })

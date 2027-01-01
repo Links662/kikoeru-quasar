@@ -6,8 +6,7 @@ import {
 import {
   COLLECTION_TASK_STATUS,
   createCollectionScanState,
-  normalizeCollectionScanState,
-  normalizeCollectionTask
+  fromScanStateDto
 } from '../utils/collectionTaskModel'
 
 const POLL_INTERVAL = 2000
@@ -36,13 +35,13 @@ export const createCollectionTaskSession = ({
   const socketHandlers = {}
 
   const applyState = (incoming) => {
-    const next = normalizeCollectionScanState(incoming)
+    const next = fromScanStateDto(incoming)
     if (next.revision < state.revision) return
     Object.assign(state, next)
   }
 
   const applyEvent = (event, payload = {}) => {
-    if (event === COLLECTION_SCAN_EVENTS.state) {
+    if (event === COLLECTION_SCAN_EVENTS.SCAN_STATE) {
       applyState(payload)
     }
   }
@@ -92,7 +91,7 @@ export const createCollectionTaskSession = ({
 
     state.socketConnected = true
     stopPolling()
-    socket.emit(COLLECTION_SCAN_EVENTS.pageOpened)
+    socket.emit(COLLECTION_SCAN_EVENTS.ON_SCANNER_PAGE)
   }
 
   const handleSocketDown = (message) => {
@@ -106,10 +105,10 @@ export const createCollectionTaskSession = ({
   }
 
   const bindSocket = () => {
-    socketHandlers[COLLECTION_SCAN_EVENTS.state] = payload => (
-      applyEvent(COLLECTION_SCAN_EVENTS.state, payload)
+    socketHandlers[COLLECTION_SCAN_EVENTS.SCAN_STATE] = payload => (
+      applyEvent(COLLECTION_SCAN_EVENTS.SCAN_STATE, payload)
     )
-    socketHandlers.success = handleSocketUp
+    socketHandlers.SESSION_READY = handleSocketUp
     socketHandlers.disconnect = () => {
       handleSocketDown('Socket 连接已断开，已切换为轮询获取进度')
     }
@@ -154,13 +153,6 @@ export const createCollectionTaskSession = ({
     return true
   }
 
-  const updateTaskStatus = (task, status) => (
-    normalizeCollectionTask({
-      ...task,
-      status
-    })
-  )
-
   const killTask = () => {
     if (
       !socket ||
@@ -170,11 +162,8 @@ export const createCollectionTaskSession = ({
       return false
     }
 
-    state.currentTask = updateTaskStatus(
-      state.currentTask,
-      COLLECTION_TASK_STATUS.stopping
-    )
-    socket.emit(COLLECTION_SCAN_EVENTS.kill)
+    state.currentTask = { ...state.currentTask, status: COLLECTION_TASK_STATUS.stopping }
+    socket.emit(COLLECTION_SCAN_EVENTS.KILL_SCAN_PROCESS)
     return true
   }
 
@@ -194,7 +183,7 @@ export const createCollectionTaskSession = ({
     if (!state.socketConnected) {
       startPolling()
     }
-    socket.emit(COLLECTION_SCAN_EVENTS.pageOpened)
+    socket.emit(COLLECTION_SCAN_EVENTS.ON_SCANNER_PAGE)
     clockTimer = setInterval(() => {
       state.now = Date.now()
     }, clockInterval)

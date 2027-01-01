@@ -651,11 +651,11 @@ export default {
 
     openWorkDetail() {
       // /work/:id 会被路由守卫改成打开详情面板，所以这里比较的是面板当前打开的作品
-      const workid = this.workDetailUrl
+      const workId = this.workDetailUrl
         ? Number(this.workDetailUrl.split('/').pop())
         : null
 
-      if (workid !== null && this.$store.state.WorkPanel.workId !== workid) {
+      if (workId !== null && this.$store.state.WorkPanel.workId !== workId) {
         ignoreNavigationFailure(this.$router.push(this.workDetailUrl))
       }
       if (this.$q.screen.lt.sm) {
