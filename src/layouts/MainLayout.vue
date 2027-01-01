@@ -15,7 +15,7 @@
           >
             <img
               class="col-auto row items-center justify-center no-wrap"
-              :class="$q.screen.gt.sm ? 'q-mr-sm' : ''"
+              :class="$q.screen.gt.xs ? 'q-mr-sm' : ''"
               src="~assets/logo.png"
               alt=""
               width="28"
