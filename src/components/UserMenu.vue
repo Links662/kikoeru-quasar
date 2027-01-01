@@ -48,7 +48,7 @@
       @hide="runPendingAction"
     >
       <q-card flat class="user-menu__card app-surface app-text q-px-sm">
-        <q-card-section class="q-py-sm">
+        <div class="q-py-sm">
           <div class="row q-col-gutter-sm">
             <div
               v-for="tile in quickTiles"
@@ -61,7 +61,7 @@
                 no-caps
                 no-wrap
                 align="left"
-                padding="6px 10px"
+                padding="6px 8px"
                 :icon="tile.icon"
                 :label="tile.label"
                 :color="tile.active ? 'app-accent' : undefined"
@@ -73,12 +73,12 @@
               />
             </div>
           </div>
-        </q-card-section>
+        </div>
 
         <q-separator />
 
-        <q-list dense class="q-pb-sm">
-          <q-item class="user-menu__item" clickable v-ripple @click="openSleep">
+        <q-list class="q-pb-sm">
+          <q-item dense class="q-pl-sm" clickable v-ripple @click="openSleep">
             <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="schedule" />
             </q-item-section>
@@ -94,7 +94,7 @@
             </q-item-section>
           </q-item>
 
-          <q-item class="user-menu__item" clickable v-ripple @click="openPassword">
+          <q-item dense class="q-pl-sm" clickable v-ripple @click="openPassword">
             <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="vpn_key" />
             </q-item-section>
@@ -106,7 +106,8 @@
 
           <q-item
             v-if="isAdmin"
-            class="user-menu__item"
+            dense
+            class="q-pl-sm"
             clickable
             v-ripple
             to="/admin"
@@ -124,7 +125,8 @@
           <template v-if="authEnabled">
             <q-separator />
             <q-item
-              class="user-menu__item text-app-danger"
+              dense
+              class="q-pl-sm text-app-danger"
               clickable
               v-ripple
               @click="requestLogout"
@@ -296,11 +298,6 @@ export default {
   border-radius: $cover-card-border-radius;
   background: color-mix(in srgb, var(--app-text) 8%, transparent);
   color: var(--app-text);
-}
-
-// 卡片的 q-px-sm 已提供 8px 外侧留白；列表补足 18px，保持原有图标和文字列位置。
-:global(.user-menu__item) {
-  padding-left: 18px;
 }
 
 :global(.user-menu__item-avatar) {
