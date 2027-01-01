@@ -76,17 +76,17 @@
 
         <q-separator />
 
-        <q-list>
+        <q-list dense>
           <q-item class="user-menu__item" clickable v-ripple @click="openSleep">
             <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="schedule" />
             </q-item-section>
-            <q-item-section>{{ sleepLabel }}</q-item-section>
+            <q-item-section class="text-caption">{{ sleepLabel }}</q-item-section>
             <q-item-section side>
               <div class="row items-center no-wrap">
                 <span
                   v-if="sleepMode"
-                  class="text-body2 q-mr-sm"
+                  class="text-caption app-text-secondary q-mr-sm"
                 >已开启</span>
                 <q-icon name="chevron_right" size="sm" aria-hidden="true" />
               </div>
@@ -97,7 +97,7 @@
             <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="vpn_key" />
             </q-item-section>
-            <q-item-section>修改密码</q-item-section>
+            <q-item-section class="text-caption">修改密码</q-item-section>
             <q-item-section side>
               <q-icon name="chevron_right" aria-hidden="true" />
             </q-item-section>
@@ -114,7 +114,7 @@
             <q-item-section avatar class="user-menu__item-avatar">
               <q-icon name="tune" />
             </q-item-section>
-            <q-item-section>控制台</q-item-section>
+            <q-item-section class="text-caption">控制台</q-item-section>
             <q-item-section side>
               <q-icon name="chevron_right" aria-hidden="true" />
             </q-item-section>
@@ -131,7 +131,7 @@
               <q-item-section avatar class="user-menu__item-avatar">
                 <q-icon name="logout" />
               </q-item-section>
-              <q-item-section>退出登录</q-item-section>
+              <q-item-section class="text-caption">退出登录</q-item-section>
             </q-item>
           </template>
         </q-list>
@@ -286,8 +286,10 @@ export default {
 // q-menu 根节点上；宽度、圆角和按钮样式必须用 :global 才能命中。
 // 之前 .user-menu[data-v-xxx] 从未匹配，菜单回退到 QMenu 的 max-content，
 // 所以移动端没有按 100vw - 24px 撑开。
+// 桌面端宽度刚好容纳两列「图标 + 四字标签」的快捷按钮：
+// 16px 卡片内边距 × 2 + 116px 按钮 × 2 + 8px 列间距 = 272px，留 8px 余量。
 :global(.q-menu.user-menu) {
-  width: 348px;
+  width: 280px;
   max-width: calc(100vw - 24px);
   border-radius: $cover-card-border-radius;
 }
