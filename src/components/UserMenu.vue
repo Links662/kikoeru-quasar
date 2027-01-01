@@ -59,8 +59,9 @@
                 class="user-quick-tile full-width"
                 unelevated
                 no-caps
+                no-wrap
                 align="left"
-                padding="12px"
+                padding="6px 10px"
                 :icon="tile.icon"
                 :label="tile.label"
                 :color="tile.active ? 'app-accent' : undefined"
@@ -286,8 +287,8 @@ export default {
 // q-menu 根节点上；宽度、圆角和按钮样式必须用 :global 才能命中。
 // 之前 .user-menu[data-v-xxx] 从未匹配，菜单回退到 QMenu 的 max-content，
 // 所以移动端没有按 100vw - 24px 撑开。
-// 桌面端宽度刚好容纳两列「图标 + 四字标签」的快捷按钮：
-// 16px 卡片内边距 × 2 + 116px 按钮 × 2 + 8px 列间距 = 272px，留 8px 余量。
+// 桌面端宽度 280px：两列按钮各约 120px，内容宽约 100px；
+// 图标 24px + 间距 12px + 四字标签 56px = 92px，容纳后仍有余量，避免换行。
 :global(.q-menu.user-menu) {
   width: 280px;
   max-width: calc(100vw - 24px);
@@ -300,10 +301,10 @@ export default {
   color: var(--app-text);
 }
 
-// 快捷按钮图标列在菜单左侧 28px、文字列在 64px；
-// Quasar 没有对应的列表间距工具类，这里通过公开 class 让下方入口沿用同一网格。
+// 快捷按钮图标列在菜单左侧 26px、文字列在 62px（卡片 16 + 按钮左内边距 10）；
+// 下方入口沿用同一网格：列表左内边距 26px + 头像列 36px = 文字列 62px。
 :global(.user-menu__item) {
-  padding-left: 28px;
+  padding-left: 26px;
 }
 
 :global(.user-menu__item-avatar) {
